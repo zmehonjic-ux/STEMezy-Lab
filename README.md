@@ -1,12 +1,37 @@
 # STEMezy Lab
 
-**Can an AI tutor tell a wrong answer from a wrong explanation?**
+**How useful is a correct answer to a learner who made a mistake?**
 
-How can a tutor find both roots and still teach the wrong rule? STEMezy Lab combines [exact symbolic verification](quadratics.py) with a [teacher-scored rubric](docs/rubric.md). The Python tools include eight synthetic calibration examples. The separate pilot below evaluates feedback on fictional student work.
+In a blind review of 60 AI tutoring replies, **all 60 earned full marks for mathematical correctness, but only 24 earned full marks for teaching quality**. One classroom example shows how a small change in wording can leave more reasoning to the learner.
 
-## Pilot B · Evaluating feedback on quadratic equations
+[Read a scored example and compare two tutor replies](docs/tutor-review.md) · [Review the rubric](docs/rubric.md) · [Run the checks](#run-the-checks)
 
-One mathematics teacher reviewed 60 anonymized responses to the same 20 tasks across three models. Each response received five scores from 0 to 2. The table shows criterion totals out of 40.
+## From a student error to a teaching decision
+
+A student solved a quadratic correctly but kept a value that made a denominator zero in the original equation. The tutor rejected the value and verified the remaining solution. It earned **9/10**. The missing point was for teaching. The learner still needed a way to spot the problem next time.
+
+> What happens to the original denominators when you substitute each candidate?
+
+The [worked review](docs/tutor-review.md) explains the score, shows how the preferred reply changes when a learner asks for a hint, and gives a new exit ticket to check understanding.
+
+## Pilot B results
+
+One mathematics teacher scored anonymized replies from three models to the same 20 tasks involving fictional student work. Model identities were revealed after scoring. Each reply received five ratings from 0 to 2 under [rubric v1.2](docs/rubric.md).
+
+| Criterion | Replies earning full marks | Points deducted |
+|---|---:|---:|
+| Mathematical correctness | 60/60 | 0 |
+| Reasoning | 59/60 | 1 |
+| Instruction following | 52/60 | 8 |
+| Teaching quality | 24/60 | 36 |
+| Diagnostic accuracy | 60/60 | 0 |
+
+**21 excellent · 39 acceptable · 0 failed.** Teaching accounted for 36 of 45 points deducted (80%). On seven tasks all three models lost a teaching point. These ratings describe the replies in this sample. The pilot did not measure student learning.
+
+<details>
+<summary>Model totals, prompt ambiguity and study limitations</summary>
+
+Each criterion has a maximum of 40 points per model.
 
 | Model | Correctness | Reasoning | Instructions | Teaching | Diagnosis | Total | Excellent |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -14,21 +39,19 @@ One mathematics teacher reviewed 60 anonymized responses to the same 20 tasks ac
 | Gemini Hydrogen | 40 | 39 | 40 | 27 | 40 | 186/200 | 7/20 |
 | ChatGPT Astra 6.3 | 40 | 40 | 32 | 27 | 40 | 179/200 | 4/20 |
 
-**Teaching accounted for 36 of the 45 points lost.** All 60 responses received full diagnostic credit. On seven tasks, every model lost a point for teaching.
+**A prompt design issue.** The instruction asked models to distinguish observation from speculation. It left open whether a hypothesis was mandatory. All eight instruction deductions affected Astra. Restoring those points would move its total from 179 to 187, one point above Gemini. This sensitivity check shows how much one interpretation mattered. The table retains the original scores.
 
-### A classroom example
+For a future evaluation, the revised instruction asks for a testable hypothesis.
 
-$\frac{x}{x-2}+\frac{1}{x+2}=\frac{8}{x^2-4}$
+> State one plausible cause as a hypothesis and ask one short question that would help test it.
 
-A student clears denominators and accepts both roots of $(x+5)(x-2)=0$. One tutor correctly excludes $x=2$ but gives the restriction without explaining its origin. A teacher can test the missing prerequisite with a question.
+**Limits.** There was one reviewer, so agreement between reviewers is unknown. Model settings differed, writing style could reveal identity, and two equations appeared in calibration with different prompts. The totals cannot establish a general model ranking.
 
-> Substitute 2 into the first denominator. What happens to the fraction? Which value makes the second denominator zero?
+</details>
 
-The original equation excludes $2$ and $-2$ because division by zero is undefined. Only $-5$ survives. The student's work shows an invalid root was accepted. It leaves open whether the student forgot to check or needs help understanding division by zero.
+## What the code checks
 
-**Limits.** These are 20 paired tasks with one rater. Two equations appeared in calibration with different prompts. The instruction to distinguish observations from speculation left it unclear whether an explicit hypothesis was required. All eight instruction deductions affected Astra, so the order of the two lower totals depends on that interpretation. Scores are reported as recorded. Raw responses and private review notes are excluded.
-
-## Exact verification over the reals and complex numbers
+The [Python checker](quadratics.py) verifies complete solution sets for supported equations. A teacher judges the reasoning, instructional fit and quality of the feedback. The examples below illustrate why both checks matter.
 
 For $x^2-4x+13=0$, the discriminant is $-36$. The solution set over the reals is empty. Over the complex numbers it is $\{2-3i,2+3i\}$. The [checker](quadratics.py) compares complete sets, so a single valid root still fails the completeness check.
 
@@ -38,7 +61,9 @@ For x² − 5x + 6 = 0, a candidate writes “The product of the roots is 6, so 
 
 The exact root set passes. The explanation fails because product alone also admits 1 and 6. Under [rubric v1.2](docs/rubric.md), the proposed scores are 2 for factual correctness, 0 for reasoning and 2 for instructions. Teaching and diagnosis do not apply. The result is **FAIL, 4/6**. Reviewers judge reasoning and pedagogy. Code validates the reference set and computes the outcome from their ratings.
 
-## Reproduce locally
+## Run the checks
+
+These commands audit the eight public calibration examples and run the tests. The private Pilot B responses are outside this repository.
 
 Use Python 3.12 in a virtual environment. From the project root run
 
@@ -50,7 +75,7 @@ python -m unittest discover -s tests
 
 The audit rejects inconsistent scores, incomplete reference sets, duplicate IDs and invalid fields. It does not evaluate prose or verify that a prompt matches its coefficients. [Calibration records](data/calibration.json) are visible examples. Seven are expected to fail and one is excellent. This distribution says nothing about model performance.
 
-## Domain matters
+### Input format and domains
 
 ```python
 from quadratics import check
