@@ -39,10 +39,17 @@ async function run() {
     await el('hint').click();
     await waitText('help', 'Identify');
     await el('teacher').click();
-    const rows = page.locator('tbody tr');
+    const rows = el('rows').locator('tr');
     assert.equal(await rows.count(), 3);
     assert.equal(await rows.first().locator('td').nth(1).innerText(), '1 / 3');
     assert.equal(await rows.nth(1).locator('td').nth(4).innerText(), '1');
+    assert(await fits());
+    await el('plan').locator('button').click();
+    await waitText('notice', 'New practice set assigned.');
+    assert.equal(await rows.first().locator('td').nth(1).innerText(), '0 / 3');
+    const latest = el('archive').locator('tr').first().locator('td');
+    assert.equal(await latest.nth(4).innerText(), '1 / 9');
+    assert.equal(await latest.nth(5).innerText(), '2');
     assert(await fits());
     assert.deepEqual(errors, []);
   } finally {
