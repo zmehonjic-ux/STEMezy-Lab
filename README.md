@@ -21,6 +21,20 @@ Open [the classroom](http://127.0.0.1:8765) in the same computer’s browser. Th
 
 The web preview uses English prompts and rule-based feedback. Enter numbers, exact fractions or decimals. Separate distinct roots with semicolons. Use a space in mixed numbers. Two unsuccessful attempts reveal a hint. Invalid notation does not consume an attempt. The editor previews typed numbers and stacked fractions using native MathML. The keypad supports signs, fraction bars, decimal points and separators. Enter numerical values rather than free-form equations.
 
+### Local progress and history
+
+SQLite stores the current assignment in the ignored file `private/classroom.sqlite3`. Each action reads and updates the lesson in one transaction. On restart the app rebuilds exercises from the seed and checks their fingerprint before using saved progress. If the generator changes, use POST /api/assign in [local API docs](http://127.0.0.1:8765/docs) to start fresh.
+
+Repeat the one-minute lesson, stop the server and start it again. A01 should still have one solved question. Assign the same set again. The new attempt starts at zero and Previous sets shows the earlier class total. Only the five most recent previous sets retain summaries. These include creation time, configuration, set number, solved count and attempts. You cannot reopen individual work from a previous set.
+
+To reset all demo data, stop the server and move the database outside the repository. Keep it private. The next visit creates a fresh database.
+
+### Planned work
+
+1. [Clarify duplicate roots](https://github.com/zmehonjic-ux/STEMezy-Lab/issues/5) before adding more feedback rules.
+2. [Test keyboard navigation](https://github.com/zmehonjic-ux/STEMezy-Lab/issues/6) throughout a lesson.
+3. [Export a teacher CSV](https://github.com/zmehonjic-ux/STEMezy-Lab/issues/4) for records beyond the local history window.
+
 ### Optional step checks
 
 | Topic | Values checked |
@@ -34,7 +48,7 @@ The web preview uses English prompts and rule-based feedback. Enter numbers, exa
 
 Checks are independent. A correct value verifies that quantity only. A learner may use another method and submit the final answer directly. The teacher sees recent feedback. Invalid notation does not count as assistance.
 
-**Scope.** This is a single-computer demonstration with no login. All tabs share the same in-memory lesson, including access to teacher keys. Use fictional data only. Keep one worker bound to localhost. Reassigning or restarting clears progress. No model calls are made. [API reference while running](http://127.0.0.1:8765/docs)
+**Scope.** This is a single-computer demonstration with no login. All tabs share the same local lesson, including access to teacher keys. Use fictional data only. Keep one worker bound to localhost. Restarting resumes the active set. No model calls are made. [API reference while running](http://127.0.0.1:8765/docs)
 
 Run `python -m unittest discover -s tests` after installation. CI also exercises the browser flow in Chromium at desktop and mobile widths.
 

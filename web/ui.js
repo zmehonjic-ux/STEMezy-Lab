@@ -12,6 +12,14 @@ function mode(student) {
 function draw(reset) {
   const {rows, learner, config, task} = state;
   const selected = rows[learner];
+  $('archive').replaceChildren();
+  $('empty').hidden = state.history.length > 0;
+  for (const entry of state.history) {
+    const tr = $('archive').insertRow();
+    const c = entry.config;
+    for (const v of [entry.id, entry.created, c.topic, c.seed, entry.solved+' / '+(3*c.count), entry.attempts])
+      tr.insertCell().textContent = v;
+  }
   for (const key of ['topic','seed','count']) $(key).value = config[key];
   $('rows').replaceChildren();
   rows.forEach((row,i) => {
@@ -65,7 +73,7 @@ async function request(path, body) {
     state = result;
     draw(path!=='action' || result.message==='Correct');
     status.className = '';
-    status.textContent = result.message==='Correct' ? 'Correct. Your progress is saved for this session.' :
+    status.textContent = result.message==='Correct' ? 'Correct. Your progress is saved locally.' :
       body?.kind==='hint' ? '' : result.message || (path==='assign' ? 'New practice set assigned.' : '');
   } catch(e) {
     status.className='error';
@@ -86,7 +94,7 @@ $('student').onclick = $('preview').onclick = () => mode(true);
 $('who').onchange = e => select(e.target.selectedIndex);
 $('plan').onsubmit = e => {
   e.preventDefault();
-  if(state.rows.some(r=>r.log.length) && !confirm('Clear current progress for all three learners?')) return;
+  if(state.rows.some(r=>r.log.length) && !confirm('Start over for all three learners? Only class totals will remain for this set.')) return;
   request('assign',{topic:$('topic').value,count:+$('count').value,seed:+$('seed').value});
 };
 $('hint').onclick = () => send('hint');

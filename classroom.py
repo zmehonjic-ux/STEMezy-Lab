@@ -1,5 +1,11 @@
 """Local teacher workspace and student preview. Run with one Uvicorn worker."""
+import json
 import re
+import sqlite3
+from contextlib import closing, contextmanager
+from dataclasses import asdict
+from functools import lru_cache
+from hashlib import sha256
 from dataclasses import dataclass, field
 from fractions import Fraction
 from pathlib import Path
@@ -68,9 +74,64 @@ class Progress:
         return "Independent" if self.first == total else "Consolidate"
 
 
-def assign(config):
-    items = build(config.topic, config.count, config.seed)
-    app.state.lesson = (uuid4().hex, config, items, [Progress() for _ in range(3)])
+DATABASE = Path(__file__).parent / "private" / "classroom.sqlite3"
+
+
+@contextmanager
+def transaction():
+    try:
+        DATABASE.parent.mkdir(exist_ok=True)
+        with closing(sqlite3.connect(DATABASE, timeout=2)) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            db.execute("""CREATE TABLE IF NOT EXISTS lessons (
+                id INTEGER PRIMARY KEY, revision TEXT UNIQUE, created TEXT DEFAULT CURRENT_TIMESTAMP,
+                config TEXT, fingerprint TEXT, progress TEXT, solved INTEGER, attempts INTEGER)""")
+            yield db
+    except (OSError, sqlite3.Error) as exc:
+        raise HTTPException(503, "Local storage unavailable. Check the database and retry.") from exc
+
+
+@lru_cache(maxsize=16)
+def exercises(topic, count, seed):
+    items = build(topic, count, seed)
+    return items, sha256(repr(items).encode()).hexdigest()
+
+
+def save(db, lesson):
+    revision, _, _, group = lesson
+    data = [dict(asdict(p), hints=sorted(p.hints)) for p in group]
+    db.execute("UPDATE lessons SET progress=?, solved=?, attempts=? WHERE revision=?",
+               (json.dumps(data), sum(p.solved for p in group),
+                sum(p.attempts for p in group), revision))
+
+
+def assign(db, config):
+    items, fingerprint = exercises(config.topic, config.count, config.seed)
+    revision = uuid4().hex
+    db.execute("UPDATE lessons SET progress=NULL WHERE progress IS NOT NULL")
+    db.execute("INSERT INTO lessons(revision,config,fingerprint) VALUES(?,?,?)",
+               (revision, config.model_dump_json(), fingerprint))
+    db.execute("DELETE FROM lessons WHERE id NOT IN (SELECT id FROM lessons ORDER BY id DESC LIMIT 6)")
+    current = (revision, config, items, [Progress() for _ in range(3)])
+    save(db, current)
+    return current
+
+
+def current_lesson(db):
+    row = db.execute("SELECT revision,config,fingerprint,progress FROM lessons ORDER BY id DESC LIMIT 1").fetchone()
+    if row is None:
+        return assign(db, Assignment())
+    revision, raw, fingerprint, progress = row
+    config = Assignment.model_validate_json(raw)
+    items, actual = exercises(config.topic, config.count, config.seed)
+    if fingerprint != actual:
+        raise HTTPException(409, "Exercise generator changed. Assign a new set via /docs.")
+    group = []
+    for data in json.loads(progress):
+        data["hints"] = set(data["hints"])
+        data["results"] = {int(k): v for k, v in data["results"].items()}
+        group.append(Progress(**data))
+    return revision, config, items, group
 
 
 def number(text):
@@ -114,13 +175,16 @@ async def home():
 
 
 @app.post("/api/assign")
-async def new(config: Assignment):
-    assign(config)
-    return snapshot(0)
+def new(config: Assignment):
+    with transaction() as db:
+        return snapshot(db, assign(db, config), 0)
 
 
-def snapshot(learner):
-    revision, config, items, group = app.state.lesson
+def snapshot(db, current, learner):
+    revision, config, items, group = current
+    history = [dict(id=i, created=date, config=json.loads(raw), solved=solved, attempts=attempts)
+               for i, date, raw, solved, attempts in db.execute(
+                   "SELECT id,created,config,solved,attempts FROM lessons WHERE progress IS NULL ORDER BY id DESC")]
     idx = group[learner].solved
     task = None
     if idx < len(items):
@@ -132,23 +196,28 @@ def snapshot(learner):
                     hint=HINT[it.topic] if idx in group[learner].hints else None)
     rows = [dict(solved=p.solved, first=p.first, attempts=p.attempts, hints=len(p.hints),
                  advice=p.recommendation(len(items)), log=p.log[-12:]) for p in group]
-    return dict(revision=revision, config=config, rows=rows, task=task, learner=learner)
+    return dict(revision=revision, config=config, rows=rows, history=history, task=task, learner=learner)
 
 
 @app.get("/api/lesson")
-async def lesson(learner: int = 0):
+def lesson(learner: int = 0):
     if learner not in range(3):
         raise HTTPException(422, "Unknown learner")
-    if not hasattr(app.state, "lesson"):
-        assign(Assignment())
-    return snapshot(learner)
+    with transaction() as db:
+        return snapshot(db, current_lesson(db), learner)
 
 
 @app.post("/api/action")
-async def action(a: Action):
-    if not hasattr(app.state, "lesson"):
-        raise HTTPException(409, "Reload the lesson.")
-    rev, _, items, group = app.state.lesson
+def action(a: Action):
+    with transaction() as db:
+        current = current_lesson(db)
+        message = apply_action(current, a)
+        save(db, current)
+        return {**snapshot(db, current, a.learner), "message": message}
+
+
+def apply_action(current, a):
+    rev, _, items, group = current
     p = group[a.learner]
     if rev != a.revision or a.index != p.solved or a.index >= len(items):
         raise HTTPException(409, "Lesson changed. Reload the page.")
@@ -185,12 +254,12 @@ async def action(a: Action):
     except ValueError:
         raise HTTPException(422, "Check notation. Use 3/4, 0.75 or the format shown. No attempt recorded.")
     p.log = (p.log + [f"{a.index + 1} · {message}"])[-12:]
-    return {**snapshot(a.learner), "message": message}
+    return message
 
 
 @app.get("/sheet/{kind}")
-async def sheet(kind: Literal["teacher", "student"]):
-    if not hasattr(app.state, "lesson"):
-        await lesson()
-    return PlainTextResponse(render(app.state.lesson[2], "en", kind == "teacher"),
+def sheet(kind: Literal["teacher", "student"]):
+    with transaction() as db:
+        items = current_lesson(db)[2]
+    return PlainTextResponse(render(items, "en", kind == "teacher"),
                              headers={"Content-Disposition": f'attachment; filename="{kind}.md"'})

@@ -1,5 +1,8 @@
 """End-to-end HTTP checks for the optional classroom."""
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 from importlib.util import find_spec
 
 WEB = all(find_spec(name) for name in ("fastapi", "httpx", "math_gen", "fraction_gen"))
@@ -12,6 +15,10 @@ if WEB:
 @unittest.skipUnless(WEB, "Install requirements-web.txt")
 class ClassroomTests(unittest.TestCase):
     def setUp(self):
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.db = Path(tmp.name) / "test.sqlite3"
+        self.enterContext(patch("classroom.DATABASE", self.db))
         self.client = TestClient(app)
         self.addCleanup(self.client.close)
         self.initial = self.client.post("/api/assign", json={}).json()
@@ -21,6 +28,36 @@ class ClassroomTests(unittest.TestCase):
             "revision": self.initial["revision"], "learner": learner,
             "index": index, "kind": kind, "values": values,
         })
+
+    def test_reopen(self):
+        self.send("225", kind="discriminant")
+        self.send(kind="hint")
+        self.send("-6")
+        self.send("-6;3/2", learner=1)
+        with TestClient(app) as other:
+            state = other.get("/api/lesson").json()
+        self.assertEqual(state["revision"], self.initial["revision"])
+        self.assertTrue(state["task"]["checks"][0]["result"]["passed"])
+        self.assertTrue(state["task"]["hint"])
+        self.assertEqual([r["solved"] for r in state["rows"]], [0, 1, 0])
+        row = self.send("-6;3/2").json()["rows"][0]
+        self.assertEqual((row["attempts"], row["first"]), (2, 0))
+
+    def test_same_seed_history_and_limit(self):
+        self.send("-6;3/2")
+        state = self.client.post("/api/assign", json={}).json()
+        self.assertEqual(state["rows"][0]["solved"], 0)
+        self.assertEqual(state["history"][0]["solved"], 1)
+        self.assertNotIn("log", state["history"][0])
+        self.assertEqual(self.send("-6").status_code, 409)
+        for i in range(7):
+            state = self.client.post("/api/assign", json={"seed": i}).json()
+        self.assertEqual([h["config"]["seed"] for h in state["history"]], [5, 4, 3, 2, 1])
+
+    def test_storage_failure(self):
+        with patch("classroom.DATABASE", self.db.parent):
+            self.assertEqual(self.send("-6;3/2").status_code, 503)
+        self.assertEqual(self.client.get("/api/lesson").json()["rows"][0]["solved"], 0)
 
     def test_preview(self):
         self.assertEqual(self.client.get("/").status_code, 200)
