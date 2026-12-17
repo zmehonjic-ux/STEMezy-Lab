@@ -1,27 +1,50 @@
-const {chromium}=require('playwright'),assert=require('node:assert/strict');
-(async()=>{
-const b=await chromium.launch({headless:true});
-try{
-const page=await b.newPage({viewport:{width:1280,height:900}});
-page.setDefaultTimeout(12000);
-const errors=[];page.on('pageerror',e=>errors.push(e.message));
-await page.goto('http://127.0.0.1:8765/');
-const el=s=>page.locator('#'+s);
-await el('preview').waitFor();await el('topic').selectOption('algebra');
-page.on('dialog',d=>d.accept());
-await el('plan').locator('button').click();await page.getByText('New practice set assigned.').waitFor();
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
 
-await el('preview').click();
-await el('disc').fill('225');await el('step').locator('button').click();
-await page.getByText(/Discriminant verified/).waitFor();
-await el('fields').locator('input').fill('-6');await el('answer').locator('button').first().click();await page.getByText(/That root works/).waitFor();
-await page.setViewportSize({width:390,height:844});
-assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-await el('fields').locator('input').fill('1.5; -6');await el('answer').locator('button').first().click();await page.getByText(/Solve the system/).waitFor();
-await el('who').selectOption({label:'A02'});await page.getByText(/Solve the equation/).waitFor();
-await el('hint').click();await el('help').getByText(/Identify/).waitFor();
-await el('teacher').click();assert.equal(await page.locator('tbody tr').count(),3);
-assert.equal(await page.locator('tbody tr').first().locator('td').nth(1).innerText(),'1 / 3');
-assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.deepEqual(errors,[]);console.log('PASS');
-}finally{await b.close()}
-})().catch(e=>{console.error(e);process.exitCode=1});
+async function run() {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    page.setDefaultTimeout(12000);
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    page.on('dialog', dialog => dialog.accept());
+    const el = id => page.locator('#' + id);
+    const waitText = (id, hasText) => el(id).filter({ hasText }).waitFor();
+    const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+
+    await page.goto('http://127.0.0.1:8765/');
+    await el('preview').waitFor();
+    await el('topic').selectOption('algebra');
+    await el('plan').locator('button').click();
+    await waitText('notice', 'New practice set assigned.');
+    await el('preview').click();
+    await el('disc').fill('225');
+    await el('step').locator('button').click();
+    await waitText('notice', 'Discriminant verified');
+    await el('fields').locator('input').fill('-6');
+    await el('answer').locator('button').first().click();
+    await waitText('notice', 'That root works');
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    assert(await fits());
+    await el('fields').locator('input').fill('1.5; -6');
+    await el('answer').locator('button').first().click();
+    await waitText('question', 'Solve the system');
+    await el('who').selectOption({ label: 'A02' });
+    await waitText('question', 'Solve the equation');
+    await el('hint').click();
+    await waitText('help', 'Identify');
+    await el('teacher').click();
+    const rows = page.locator('tbody tr');
+    assert.equal(await rows.count(), 3);
+    assert.equal(await rows.first().locator('td').nth(1).innerText(), '1 / 3');
+    assert.equal(await rows.nth(1).locator('td').nth(4).innerText(), '1');
+    assert(await fits());
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+}
+
+run().catch(error => { console.error(error); process.exitCode = 1; });
