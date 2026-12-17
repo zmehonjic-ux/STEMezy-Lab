@@ -6,6 +6,25 @@ In a blind review of 60 AI tutoring replies, **all 60 earned full marks for math
 
 [Read a scored example and compare two tutor replies](docs/tutor-review.md) · [Review the rubric](docs/rubric.md) · [Run the checks](#run-the-checks)
 
+## Run the local classroom
+
+Use Python 3.12 and Git in a fresh virtual environment. From the repository root run
+
+```sh
+python -m pip install -r requirements-web.txt
+python -m uvicorn classroom:app --host 127.0.0.1 --port 8765
+```
+
+Open [the classroom](http://127.0.0.1:8765) in the same computer’s browser. The teacher can assign up to 12 questions, switch between three fictional learners, inspect attempts and download a student sheet or a worked key.
+
+**Try a one-minute lesson.** On the initial algebra set (seed 4), select A01 and open Student preview. Check the discriminant with `225`. Submit `-6` alone, then `-6; 3/2`. Return to Teacher. One question is solved after two attempts. A02 and A03 have separate progress. The step check counts as assistance.
+
+The web preview uses English prompts and rule-based feedback. Enter numbers, exact fractions or decimals. Separate distinct roots with semicolons. Use a space in mixed numbers. Two unsuccessful attempts reveal a hint. Invalid notation does not consume an attempt. The discriminant is the only intermediate step currently checked.
+
+**Scope.** This is a single-computer demonstration with no login. All tabs share the same in-memory lesson, including access to teacher keys. Use fictional data only. Keep one worker bound to localhost. Reassigning or restarting clears progress. No model calls are made. [API reference while running](http://127.0.0.1:8765/docs)
+
+Run `python -m unittest discover -s tests` after installation. CI also exercises the browser flow in Chromium at desktop and mobile widths.
+
 ## Generate classroom practice
 
 [practice.py](practice.py) brings two companion projects into the lab. It builds a batch once, checks the structured answers, and writes separate Markdown files for learners and teachers. Open a pair to see the same questions with and without solutions.
