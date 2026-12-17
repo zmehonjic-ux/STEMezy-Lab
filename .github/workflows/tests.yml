@@ -1,0 +1,26 @@
+name: Test STEMezy
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        requirements: [requirements.txt, requirements-practice.txt]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r ${{ matrix.requirements }}
+      - run: python lab.py
+      - if: matrix.requirements == 'requirements-practice.txt'
+        run: python -c "import math_gen, fraction_gen"
+      - run: python -m unittest discover -s tests -v
