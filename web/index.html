@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>STEMezy · Classroom</title>
+<link rel="stylesheet" href="/web/style.css">
+<header><div><strong>STEM<span>ezy</span></strong><nav><button id="teacher">Teacher</button><button id="student">Student preview</button></nav></div></header>
+<main>
+<div class="eyebrow">MATHEMATICS &nbsp; / &nbsp; CLASSROOM</div>
+<h1 id="title">Class practice</h1>
+<p role="status" id="notice"></p>
+<section id="desk" hidden>
+<form id="plan"><label>Practice set<select id="topic">
+<option value="algebra">Algebra · mixed</option><option value="fractions">Fractions · mixed</option>
+<option value="quadratic">Quadratic equations</option><option value="linear-system">Linear systems</option>
+<option value="sequence">Arithmetic sequences</option><option value="simplify">Simplify fractions</option>
+<option value="mixed">Mixed numbers</option><option value="add-sub">Add and subtract</option><option value="mul-div">Multiply and divide</option></select></label>
+<label>Questions<input type="number" id="count" min="1" max="12" required></label>
+<label>Seed<input type="number" id="seed" min="0" max="999999" required></label>
+<button>Assign new set</button></form>
+<p class="muted">The seed reproduces a set. A new assignment clears the current progress.</p>
+<article><div class="head"><h2>Class progress</h2><div><a href="/sheet/student">Student sheet ↓</a> &nbsp; <a href="/sheet/teacher">Worked key ↓</a></div></div>
+<div class="scroll"><table><thead><tr><th>Learner</th><th>Solved</th><th>Independent</th><th>Attempts</th><th>Hints¹</th><th>Next step</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="muted">¹ Questions with a hint. Independent means correct on the first try without hints or step checks.</p></article>
+<article><div class="head"><h2 id="history"></h2><button id="preview">Practise as learner →</button></div><div id="events"></div></article>
+</section>
+<section id="practice" hidden>
+<div class="head"><label>Learner<select id="who"><option>A01</option><option>A02</option><option>A03</option></select></label><div id="position"></div></div>
+<progress id="bar" aria-label="Completed questions"></progress>
+<article id="card">
+<h2 id="question"></h2>
+<form id="step"><label>Optional step · discriminant<input id="disc" required maxlength="48" autocomplete="off"></label><button class="secondary">Check step</button></form>
+<form id="answer"><div id="fields"></div><div class="actions"><button>Check answer</button><button type="button" id="hint" class="secondary">Get a hint</button></div></form>
+<p id="help"></p>
+</article>
+</section>
+<footer>STEMezy Lab &nbsp; · &nbsp; Local demonstration with fictional learners. Restarting the server clears progress.</footer>
+</main><script src="/web/ui.js"></script></html>

@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        requirements: [requirements.txt, requirements-practice.txt]
+        requirements: [requirements.txt, requirements-practice.txt, requirements-web.txt]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -23,4 +23,17 @@ jobs:
       - run: python lab.py
       - if: matrix.requirements == 'requirements-practice.txt'
         run: python -c "import math_gen, fraction_gen"
+      - if: matrix.requirements == 'requirements-web.txt'
+        run: python -c "import classroom, httpx"
       - run: python -m unittest discover -s tests -v
+
+      - name: Exercise the teacher and learner views in Chromium
+        if: matrix.requirements == 'requirements-web.txt'
+        run: |
+          npm install --no-save --no-package-lock playwright@1.56.1
+          npx playwright install chromium
+          python -m uvicorn classroom:app --host 127.0.0.1 --port 8765 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8765/ > /dev/null
+          node tests/classroom.cjs

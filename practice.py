@@ -19,6 +19,9 @@ class Exercise:
     prompt: str
     answer: str
     steps: tuple[str, ...]
+    topic: str = ""
+    expected: tuple = ()
+    coefficients: tuple = ()
 
 
 def math_answer(problem):
@@ -77,10 +80,22 @@ def build(topic, count, seed, lang="en"):
         current = topics[i % len(topics)]
         if current in MATH:
             task = GENERATORS[current](rng)
-            item = Exercise(task.prompt_md, math_answer(task), tuple(task.steps_md))
+            answer = math_answer(task)
+            m = task.metadata
+            coefficients = ()
+            if current == "quadratic":
+                coefficients = (m["a"], m["b"], m["c"])
+                expected = tuple(m["roots"])
+            elif current == "linear-system":
+                expected = tuple(m["solution"])
+            else:
+                expected = (m["an"], m["sn"])
+            item = Exercise(task.prompt_md, answer, tuple(task.steps_md),
+                            current, expected, coefficients)
         else:
             task = GENERATORS[current](rng, lang)
-            item = Exercise(task.prompt, fraction_answer(task), tuple(task.steps))
+            item = Exercise(task.prompt, fraction_answer(task), tuple(task.steps),
+                            current, (task.answer,))
         items.append(item)
     return items
 
