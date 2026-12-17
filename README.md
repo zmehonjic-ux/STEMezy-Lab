@@ -6,6 +6,30 @@ In a blind review of 60 AI tutoring replies, **all 60 earned full marks for math
 
 [Read a scored example and compare two tutor replies](docs/tutor-review.md) · [Review the rubric](docs/rubric.md) · [Run the checks](#run-the-checks)
 
+## Generate classroom practice
+
+[practice.py](practice.py) brings two companion projects into the lab. It builds a batch once, checks the structured answers, and writes separate Markdown files for learners and teachers. Open a pair to see the same questions with and without solutions.
+
+| Track | Student sheet | Worked key | Verification |
+|---|---|---|---|
+| Algebra · English | [Questions](examples/algebra/student.md) | [Solutions](examples/algebra/teacher.md) | Complete real root sets, substitution in both equations, direct summation of sequences |
+| Fractions · English or Serbian | [Pitanja](examples/fractions-sr/student.md) | [Rešenja](examples/fractions-sr/teacher.md) | Exact rational arithmetic from the operands |
+
+Use Python 3.12 and Git in a fresh virtual environment. From the repository root run
+
+```sh
+python -m pip install -r requirements-practice.txt
+python practice.py algebra --seed 4 --count 3 --out private/algebra
+python practice.py fractions --seed 42 --count 4 --lang sr --out private/razlomci
+python -m unittest discover -s tests
+```
+
+Choose a fresh output directory each time. Share only `student.md` with learners. The seed reproduces the questions with the pinned package versions. For a single topic, replace the track with `quadratic`, `linear-system`, `sequence`, `simplify`, `mixed`, `add-sub` or `mul-div`.
+
+**Verification boundary.** The checks use structured problem data. Teachers still review the printed prompt and worked steps. The tool neither grades student prose nor sends data to a model. The original calibration audit works without the practice packages.
+
+The dependencies point to fixed commits of [Math Problem Generator](https://github.com/zmehonjic-ux/math-problem-generator) and [Fraction Worksheet Generator](https://github.com/zmehonjic-ux/fraction-worksheet-generator). Run the integration suite before changing either revision. The tests compare both sample pairs with newly generated files and exercise deliberately corrupted keys.
+
 ## From a student error to a teaching decision
 
 A student solved a quadratic correctly but kept a value that made a denominator zero in the original equation. The tutor rejected the value and verified the remaining solution. It earned **9/10**. The missing point was for teaching. The learner still needed a way to spot the problem next time.
