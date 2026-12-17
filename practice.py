@@ -7,6 +7,7 @@ from fractions import Fraction
 from pathlib import Path
 
 from quadratics import check
+from checkpoints import checkpoints
 
 MATH = ("quadratic", "linear-system", "sequence")
 FRACTIONS = ("simplify", "mixed", "add-sub", "mul-div")
@@ -22,6 +23,7 @@ class Exercise:
     topic: str = ""
     expected: tuple = ()
     coefficients: tuple = ()
+    checks: tuple = ()
 
 
 def math_answer(problem):
@@ -91,11 +93,11 @@ def build(topic, count, seed, lang="en"):
             else:
                 expected = (m["an"], m["sn"])
             item = Exercise(task.prompt_md, answer, tuple(task.steps_md),
-                            current, expected, coefficients)
+                            current, expected, coefficients, checkpoints(current, m))
         else:
             task = GENERATORS[current](rng, lang)
             item = Exercise(task.prompt, fraction_answer(task), tuple(task.steps),
-                            current, (task.answer,))
+                            current, (task.answer,), checks=checkpoints(current, task.metadata))
         items.append(item)
     return items
 

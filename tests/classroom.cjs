@@ -20,16 +20,19 @@ async function run() {
     await waitText('notice', 'New practice set assigned.');
     await el('preview').click();
     await el('disc').fill('225');
-    await el('step').locator('button').click();
+    await el('checks').locator('button').first().click();
     await waitText('notice', 'Discriminant verified');
     await el('fields').locator('input').fill('-6');
-    await el('answer').locator('button').first().click();
+    await el('answer').getByRole('button', {name: 'Check answer'}).click();
     await waitText('notice', 'That root works');
 
     await page.setViewportSize({ width: 390, height: 844 });
     assert(await fits());
-    await el('fields').locator('input').fill('1.5; -6');
-    await el('answer').locator('button').first().click();
+    await el('fields').locator('input').fill('3');
+    await page.getByRole('button', {name:'Fraction bar'}).click();
+    await page.keyboard.type('2; -6');
+    assert.equal(await el('previewMath').locator('mfrac').count(),1);
+    await el('answer').getByRole('button', {name: 'Check answer'}).click();
     await waitText('question', 'Solve the system');
     await el('who').selectOption({ label: 'A02' });
     await waitText('question', 'Solve the equation');

@@ -27,10 +27,25 @@
 <progress id="bar" aria-label="Completed questions"></progress>
 <article id="card">
 <h2 id="question"></h2>
-<form id="step"><label>Optional step · discriminant<input id="disc" required maxlength="48" autocomplete="off"></label><button class="secondary">Check step</button></form>
-<form id="answer"><div id="fields"></div><div class="actions"><button>Check answer</button><button type="button" id="hint" class="secondary">Get a hint</button></div></form>
+<div id="expression"></div>
+<form id="answer">
+<div id="fields"></div>
+<div id="keys" role="group" aria-label="Math input">
+<button type="button" data-key="−" aria-label="Minus sign">−</button>
+<button type="button" data-key="/" aria-label="Fraction bar">a/b</button>
+<button type="button" data-key=".">.</button>
+<button type="button" data-key=";" id="separator">; Next root</button>
+<button type="button" data-key=" " id="space">Space</button>
+<button type="button" data-key="back" aria-label="Delete previous character">⌫</button>
+</div>
+<div id="previewMath" aria-label="Answer preview"></div>
+<div class="actions"><button>Check answer</button><button type="button" id="hint" class="secondary">Get a hint</button></div></form>
 <p id="help"></p>
+<div id="stepsArea">
+<h3>Check your working</h3>
+<p class="muted">Optional · Check a value at any stage. Using a step counts as assistance.</p>
+<div id="checks"></div></div>
 </article>
 </section>
 <footer>STEMezy Lab &nbsp; · &nbsp; Local demonstration with fictional learners. Restarting the server clears progress.</footer>
-</main><script src="/web/ui.js"></script></html>
+</main><script src="/web/math.js"></script><script src="/web/ui.js"></script></html>
