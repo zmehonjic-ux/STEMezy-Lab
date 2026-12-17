@@ -30,12 +30,12 @@ function draw(reset) {
   $('bar').max = config.count;
   $('bar').value = selected.solved;
   $('position').textContent = selected.solved+' of '+config.count+' completed';
-  $('question').textContent = task ? task.prompt : 'Set complete. Review your progress with your teacher.';
+  showProblem(task);
+  drawChecks(task,reset);
   $('answer').hidden = !task;
-  $('step').hidden = task?.topic !== 'quadratic';
+  $('stepsArea').hidden = !task;
   $('help').textContent = task?.hint || '';
   if (reset) {
-    $('disc').value = '';
     $('fields').replaceChildren();
     for(const text of task?.labels || []) {
       const label = document.createElement('label');
@@ -47,6 +47,7 @@ function draw(reset) {
       label.append(field);
       $('fields').append(label);
     }
+    setupEditor(task);
   }
 }
 async function request(path, body) {
@@ -76,9 +77,9 @@ async function request(path, body) {
   }
 }
 const select = i => request('lesson?learner='+i);
-function send(kind,values=[]) {
+function send(kind,values=[],slot=null) {
   const {learner,revision,rows} = state;
-  return request('action',{kind,values,learner,revision,index:rows[learner].solved});
+  return request('action',{kind,values,slot,learner,revision,index:rows[learner].solved});
 }
 $('teacher').onclick = () => mode(false);
 $('student').onclick = $('preview').onclick = () => mode(true);
@@ -93,6 +94,5 @@ $('answer').onsubmit = e => {
   e.preventDefault();
   send('check',Array.from($('fields').querySelectorAll('input'),f=>f.value));
 };
-$('step').onsubmit = e => {e.preventDefault(); send('discriminant',[$('disc').value]);};
 mode(false);
 select(0);

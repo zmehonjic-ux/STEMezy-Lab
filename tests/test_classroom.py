@@ -69,3 +69,44 @@ class ClassroomTests(unittest.TestCase):
         self.assertIn("lowest", grade(items[0], ["6/78"]))
         for item, answer in zip(items, ["1/13", "2 1/6", "13/18", "2.7"]):
             self.assertEqual(grade(item, [answer]), "Correct")
+
+
+    def step(self, slot, value):
+        return self.client.post("/api/action", json={
+            "revision": self.initial["revision"], "learner": 0, "index": 0,
+            "kind": "step", "slot": slot, "values": [value],
+        })
+
+    def test_checkpoint_feedback(self):
+        self.assertTrue(all(x["result"] is None and "expected" not in x
+                            for x in self.initial["task"]["checks"]))
+        wrong = self.step(1, "-15").json()
+        self.assertFalse(wrong["task"]["checks"][1]["result"]["passed"])
+        for slot, value in enumerate(["225", "15", "4"]):
+            response = self.step(slot, value).json()
+            self.assertTrue(response["task"]["checks"][slot]["result"]["passed"])
+        self.assertEqual(response["rows"][0]["attempts"], 0)
+        other = self.client.get("/api/lesson?learner=1").json()
+        self.assertTrue(all(x["result"] is None for x in other["task"]["checks"]))
+        nxt = self.send("-6;3/2").json()
+        self.assertEqual(nxt["rows"][0]["first"], 0)
+        self.assertTrue(all(x["result"] is None for x in nxt["task"]["checks"]))
+
+    def test_reject_invalid_step(self):
+        self.assertEqual(self.step(1, "0/0").status_code, 422)
+        self.assertEqual(self.step(3, "1").status_code, 422)
+        self.assertEqual(self.step(None, "1").status_code, 422)
+        self.assertEqual(self.send("-6;3/2").json()["rows"][0]["first"], 1)
+
+    def test_numerical_checkpoints(self):
+        items = build("algebra", 3, 4) + build("fractions", 4, 42)
+        self.assertEqual([[x.expected for x in it.checks] for it in items],
+                         [[225, 15, 4], [7, 49, -28], [8, 16],
+                          [6], [2, 1], [18, 4, 9], [27, 10]])
+
+    def test_division_and_negative_difference(self):
+        from checkpoints import checkpoints
+        from fractions import Fraction
+        steps = checkpoints("mul-div", dict(f1=Fraction(4, 3), f2=Fraction(10, 7), op="/"))
+        self.assertEqual([s.expected for s in steps], [28, 30])
+        self.assertEqual(checkpoints("sequence", dict(n=9, d=-3))[1].expected, -24)

@@ -44,7 +44,8 @@ class Action(BaseModel):
     revision: str = Field(max_length=40)
     learner: int = Field(ge=0, le=2)
     index: int = Field(ge=0, le=11)
-    kind: Literal["hint", "check", "discriminant"]
+    kind: Literal["hint", "check", "discriminant", "step"]
+    slot: int | None = Field(default=None, ge=0, le=2)
     values: list[str] = Field(default_factory=list, max_length=2)
 
 
@@ -56,6 +57,7 @@ class Progress:
     hints: set = field(default_factory=set)
     retries: int = 0
     steps: int = 0
+    results: dict = field(default_factory=dict)
     log: list = field(default_factory=list)
 
     def recommendation(self, total):
@@ -124,6 +126,9 @@ def snapshot(learner):
     if idx < len(items):
         it = items[idx]
         task = dict(prompt=it.prompt, labels=LABELS.get(it.topic, ["Answer"]), topic=it.topic,
+                    checks=[dict(label=step.label, formula=step.formula,
+                                 result=group[learner].results.get(i))
+                            for i, step in enumerate(it.checks)],
                     hint=HINT[it.topic] if idx in group[learner].hints else None)
     rows = [dict(solved=p.solved, first=p.first, attempts=p.attempts, hints=len(p.hints),
                  advice=p.recommendation(len(items)), log=p.log[-12:]) for p in group]
@@ -154,13 +159,16 @@ async def action(a: Action):
         if a.kind == "hint":
             p.hints.add(a.index)
             message = HINT[item.topic]
-        elif a.kind == "discriminant":
-            if not item.coefficients or len(a.values) != 1:
+        elif a.kind in ("step", "discriminant"):
+            slot = 0 if a.kind == "discriminant" else a.slot
+            if (a.kind == "discriminant" and item.topic != "quadratic"
+                    or slot is None or slot >= len(item.checks) or len(a.values) != 1):
                 raise ValueError
-            x, y, z = item.coefficients
-            ok = number(a.values[0]) == y*y - 4*x*z
-            message = "Discriminant verified. Now find the roots." if ok else "Recheck b² − 4ac."
+            step = item.checks[slot]
+            passed = number(a.values[0]) == step.expected
+            message = f"{step.label} verified." if passed else step.retry
             p.steps += 1
+            p.results[slot] = dict(value=a.values[0], passed=passed, message=message)
         else:
             message = grade(item, a.values)
             p.attempts += 1
@@ -169,6 +177,7 @@ async def action(a: Action):
                     p.first += 1
                 p.solved += 1
                 p.retries = p.steps = 0
+                p.results.clear()
             else:
                 p.retries += 1
                 if p.retries >= 2:

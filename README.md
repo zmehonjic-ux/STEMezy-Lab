@@ -19,7 +19,20 @@ Open [the classroom](http://127.0.0.1:8765) in the same computer’s browser. Th
 
 **Try a one-minute lesson.** On the initial algebra set (seed 4), select A01 and open Student preview. Check the discriminant with `225`. Submit `-6` alone, then `-6; 3/2`. Return to Teacher. One question is solved after two attempts. A02 and A03 have separate progress. The step check counts as assistance.
 
-The web preview uses English prompts and rule-based feedback. Enter numbers, exact fractions or decimals. Separate distinct roots with semicolons. Use a space in mixed numbers. Two unsuccessful attempts reveal a hint. Invalid notation does not consume an attempt. The discriminant is the only intermediate step currently checked.
+The web preview uses English prompts and rule-based feedback. Enter numbers, exact fractions or decimals. Separate distinct roots with semicolons. Use a space in mixed numbers. Two unsuccessful attempts reveal a hint. Invalid notation does not consume an attempt. The editor previews typed numbers and stacked fractions using native MathML. The keypad supports signs, fraction bars, decimal points and separators. Enter numerical values rather than free-form equations.
+
+### Optional step checks
+
+| Topic | Values checked |
+|---|---|
+| Quadratics | Discriminant, nonnegative square root and formula denominator |
+| Linear systems | Three determinants for Cramer’s rule |
+| Arithmetic sequences | Gap count and signed change |
+| Simplification and mixed numbers | Greatest common divisor or quotient and remainder |
+| Fraction addition and subtraction | Least common denominator and both scaled numerators |
+| Fraction multiplication and division | Numerator and denominator before reduction |
+
+Checks are independent. A correct value verifies that quantity only. A learner may use another method and submit the final answer directly. The teacher sees recent feedback. Invalid notation does not count as assistance.
 
 **Scope.** This is a single-computer demonstration with no login. All tabs share the same in-memory lesson, including access to teacher keys. Use fictional data only. Keep one worker bound to localhost. Reassigning or restarting clears progress. No model calls are made. [API reference while running](http://127.0.0.1:8765/docs)
 
