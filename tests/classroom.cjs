@@ -102,6 +102,22 @@ async function run() {
     assert(await focused(el('question')));
     assert(await el('answer').isHidden());
     await waitText('position', '1 of 1 completed');
+    await page.setViewportSize({width: 390, height: 820});
+    await el('studentCheck').click();
+    const url = page.url();
+    const answers = ['-11', '-11', '12', '25', '-25', '6', '1', '49', '7', '-1', '5;0', '-11', '3'];
+    for (const [i, value] of answers.entries()) {
+      const step = i < 11 ? 'Initial check · ' + (i + 1) + ' of 11' : 'Follow-up · ' + (i - 10) + ' of 2';
+      await waitText('position', step);
+      assert(await fits());
+      await el('response').fill(value);
+      await el('response').press('Enter');
+    }
+    await waitText('results', 'move right');
+    assert(!(await el('results').innerText()).includes('-11'));
+    await page.goto(url + '&report=1');
+    await waitText('results', 'Signed addition · Targeted review');
+    assert(await fits());
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

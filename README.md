@@ -12,11 +12,19 @@ STEMezy aims to help teachers decide what each learner should practise next. The
 
 **Available today.** The [local classroom](#run-the-local-classroom) generates practice across seven algebra and fraction topics, checks answers and intermediate steps, and offers rule-based hints. Teachers can review attempts, independent solutions and hint use, then export a CSV report. The [AI tutor evaluation](docs/tutor-review.md) is a separate teacher-led study. The classroom makes no live AI calls.
 
+### Quadratic readiness check
+
+In the local classroom, select a fictional learner and choose **Start or resume check**. The first 11 questions cover signed arithmetic, powers, absolute value, operation order, radicals, division and the zero product. There is no timer, grade or hint. An incorrect or unsure response adds two follow-ups after the initial round. Invalid notation can be corrected without recording an attempt.
+
+Open **Teacher report** to see the evidence after completion. Two correct follow-ups clear an initial slip. Two incorrect responses trigger a targeted reminder. Unresolved cases need a fresh independent check. A possible cause appears only when the same response pattern recurs. These rules are provisional. The check does not establish mastery in full equations.
+
+The local demo shares teacher and learner views without authentication. Each learner’s latest check survives changes of practice set and stays separate from CSV exports. Restarting from the report clears just that check.
+
 ### Planned development
 
 | Stage | What changes for the learner or teacher |
 | --- | --- |
-| 1. Diagnose prerequisites | Begin each unit with a short, ungraded check. Skip review of skills the learner already demonstrates. Use follow-up questions to distinguish a slip from a recurring difficulty. |
+| 1. Diagnose prerequisites | Extend the quadratic check to other units. Skip review of skills the learner already demonstrates. Use follow-up questions to distinguish a slip from a recurring difficulty. |
 | 2. Adapt practice | Start with quadratic equations. At **Basic**, choose and verify roots. At **Intermediate**, use the quadratic formula, including when a coefficient such as $b$ or $c$ is zero. At **Advanced**, solve by both formula and factorisation and explain the choice of method. |
 | 3. Track individual skills | Track progress separately for each skill. Give more credit to independent self-correction than to a solution reached after a hint. Let teachers review the evidence, record strengths and difficulties, and override the suggested next task. |
 | 4. Introduce live AI tutoring | Start with a small cue, then offer progressively more specific help. Check mathematical claims against verified solutions and evaluate explanations with the [teaching rubric](docs/rubric.md). |
