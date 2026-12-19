@@ -105,9 +105,9 @@ async function run() {
     await page.setViewportSize({width: 390, height: 820});
     await el('studentCheck').click();
     const url = page.url();
-    const answers = ['-11', '-11', '12', '25', '-25', '6', '1', '49', '7', '-1', '5;0', '-11', '3'];
+    const answers = ['-11', '-11', '12', '25', '-25', '6', '1', '49', '7', '-1', '5;0', '3x-5', '0.5', '-11', '3'];
     for (const [i, value] of answers.entries()) {
-      const step = i < 11 ? 'Initial check · ' + (i + 1) + ' of 11' : 'Follow-up · ' + (i - 10) + ' of 2';
+      const step = i < 13 ? 'Initial check · ' + (i + 1) + ' of 13' : 'Follow-up · ' + (i - 12) + ' of 2';
       await waitText('position', step);
       assert(await fits());
       await el('response').fill(value);

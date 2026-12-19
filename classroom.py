@@ -308,7 +308,7 @@ def readiness_session(learner: int, request: Request, action: ReadinessAction | 
     with transaction() as db:
         db.execute("""CREATE TABLE IF NOT EXISTS readiness_v1 (
             learner INTEGER PRIMARY KEY, revision TEXT, answers TEXT)""")
-        db.execute("INSERT OR IGNORE INTO readiness_v1 VALUES (?, ?, '[]')", (learner, uuid4().hex))
+        db.execute("INSERT OR IGNORE INTO readiness_v1 VALUES (?, ?, '[]')", (learner, "v2-" + uuid4().hex))
         revision, saved = db.execute(
             "SELECT revision, answers FROM readiness_v1 WHERE learner=?", (learner,)).fetchone()
         answers = json.loads(saved)
@@ -318,9 +318,9 @@ def readiness_session(learner: int, request: Request, action: ReadinessAction | 
             if (action.revision, action.index) != (revision, len(answers)):
                 raise HTTPException(409, "Session changed. Reload to continue.")
             if action.reset:
-                answers, revision = [], uuid4().hex
+                answers, revision = [], "v2-" + uuid4().hex
             else:
-                order = readiness.plan(answers)
+                order = readiness.plan(answers, legacy=not revision.startswith("v2-"))
                 if len(answers) >= len(order):
                     raise HTTPException(409, "Check already complete.")
                 i, j = order[len(answers)]
@@ -330,4 +330,4 @@ def readiness_session(learner: int, request: Request, action: ReadinessAction | 
                     raise HTTPException(422, "Check the answer format. No response was recorded.")
             db.execute("UPDATE readiness_v1 SET revision=?, answers=? WHERE learner=?",
                        (revision, json.dumps(answers), learner))
-        return dict(revision=revision, index=len(answers), **readiness.view(answers, report))
+        return dict(revision=revision, index=len(answers), **readiness.view(answers, report, legacy=not revision.startswith("v2-")))

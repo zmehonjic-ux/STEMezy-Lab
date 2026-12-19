@@ -34,7 +34,7 @@ function draw(s) {
     }
     $('position').textContent = position;
     $('prompt').textContent = s.prompt;
-    $('format').textContent = s.roots ? 'Enter all solutions, separated by ;' : 'Enter a number or fraction';
+    $('format').textContent = s.format || (s.roots ? 'Enter all solutions, separated by ;' : 'Enter a number or fraction');
     $('response').value = '';
     $('response').focus();
   } else if (report) {

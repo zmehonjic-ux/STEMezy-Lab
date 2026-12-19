@@ -25,7 +25,7 @@ class ClassroomTests(unittest.TestCase):
         self.addCleanup(self.client.close)
         self.initial = self.client.post("/api/assign", json={}).json()
 
-    ready = ["-3", "-11", "12", "25", "-25", "6", "1", "49", "7", "-1", "5;0"]
+    ready = ["-3", "-11", "12", "25", "-25", "6", "1", "49", "7", "-1", "5;0", "3x - 5", "1/2"]
 
     def check_session(self, values):
         path = "/api/readiness/0"
@@ -41,7 +41,7 @@ class ClassroomTests(unittest.TestCase):
     def test_readiness_independent_and_isolated(self):
         before = self.client.get("/api/progress.csv").content
         state = self.check_session(self.ready)
-        self.assertEqual((state["index"], state["reminders"], state["uncertain"]), (11, [], False))
+        self.assertEqual((state["index"], state["reminders"], state["uncertain"]), (13, [], False))
         self.assertEqual(self.client.get("/api/readiness/1").json()["index"], 0)
         self.assertEqual(before, self.client.get("/api/progress.csv").content)
         self.client.post("/api/assign", json={})
@@ -66,6 +66,43 @@ class ClassroomTests(unittest.TestCase):
         state = self.check_session(values + [None, "-8", "6", "9", "−3;0", "0;4"])
         self.assertEqual(state["reminders"], [])
         self.assertTrue(state["uncertain"])
+
+    def test_readiness_factoring_and_reciprocals(self):
+        first = self.check_session(self.ready[:11])
+        self.assertIn("brackets", first["format"])
+        self.check_session(["3x-5x", "2"])
+        final = self.check_session(["2x+7x", "x-4", "4", "0,5"])
+        self.assertEqual(len(final["reminders"]), 2)
+        rows = self.client.get("/api/readiness/0?report=true").json()["rows"]
+        self.assertIn("first term", rows[11]["hypothesis"])
+        self.assertIn("reciprocals", rows[12]["hypothesis"])
+
+    def test_readiness_equivalent_forms_and_invalid_entries(self):
+        path = "/api/readiness/0"
+        state = self.check_session(self.ready[:11])
+        for bad in ("x/0", "3x--5", "x(x-2)", "3 4x"):
+            self.assertEqual(self.client.post(path, json=dict(state, answer=bad)).status_code, 422)
+        fraction = self.check_session(["-5 + 3*x"])
+        self.assertEqual(self.client.post(path, json=dict(fraction, answer="2/4")).status_code, 422)
+        self.assertEqual(self.check_session(["0,5"])["reminders"], [])
+
+    def test_readiness_legacy_followups_retain_positions(self):
+        import sqlite3
+        import json
+        old = ["-11", *self.ready[1:10], "0;5", "-7", "3"]
+        self.check_session([])
+        from contextlib import closing
+        with closing(sqlite3.connect(self.db)) as db, db:
+            db.execute("UPDATE readiness_v1 SET revision='old', answers=? WHERE learner=0",
+                       (json.dumps(old),))
+        state = self.check_session([])
+        self.assertEqual((state["phase"], state["total"]), ("Additional check", 2))
+        final = self.check_session(["3x-5", "2", "1/4", "1/2"])
+        self.assertEqual(final["reminders"], [])
+        rows = self.client.get("/api/readiness/0?report=true").json()["rows"]
+        self.assertEqual(len(rows[0]["evidence"]), 3)
+        self.assertEqual(rows[11]["action"], "Continue")
+        self.assertFalse(rows[12]["hypothesis"])
 
     def test_readiness_conflict_and_invalid_input(self):
         path = "/api/readiness/0"
