@@ -90,6 +90,33 @@ class ClassroomTests(unittest.TestCase):
         self.assertEqual(self.send(kind="hint", learner=1).json()["rows"][1]["attempts"], 0)
         self.assertEqual(self.send("1.5;-6", learner=1).json()["rows"][1]["first"], 0)
 
+    def test_duplicate_roots_before_partial_feedback(self):
+        for seed, duplicate, complete in [(4, "-6;-6", "-6;3/2"), (20, "1/2;0.5", "0.5;-6")]:
+            with self.subTest(seed=seed):
+                self.initial = self.client.post("/api/assign", json={
+                    "topic": "quadratic", "count": 1, "seed": seed,
+                }).json()
+                data = self.send(duplicate).json()
+                self.assertEqual(data["message"], "You entered the same value twice. Enter each distinct root once.")
+                row = data["rows"][0]
+                self.assertEqual((row["attempts"], row["solved"]), (1, 0))
+                row = self.send(complete).json()["rows"][0]
+                self.assertEqual((row["attempts"], row["solved"], row["first"]), (2, 1, 0))
+
+    def test_zero_discriminant_needs_one_entry(self):
+        # Seed 14 gives (x + 1)^2 = 0.
+        self.initial = self.client.post("/api/assign", json={
+            "topic": "quadratic", "count": 1, "seed": 14,
+        }).json()
+        data = self.send("-1").json()
+        self.assertIsNone(data["task"])
+        row = data["rows"][0]
+        self.assertEqual((row["attempts"], row["solved"], row["first"]), (1, 1, 1))
+        duplicate = self.send("-1;-1", learner=1).json()
+        self.assertIn("same value twice", duplicate["message"])
+        row = duplicate["rows"][1]
+        self.assertEqual((row["attempts"], row["solved"]), (1, 0))
+
     def test_discriminant(self):
         self.assertIn("Recheck", self.send("1", kind="discriminant").json()["message"])
         self.assertIn("verified", self.send("225", kind="discriminant").json()["message"])
