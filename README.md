@@ -4,7 +4,33 @@
 
 In a blind review of 60 AI tutoring replies, **all 60 earned full marks for mathematical correctness, but only 24 earned full marks for teaching quality**. One classroom example shows how a small change in wording can leave more reasoning to the learner.
 
-[Read a scored example and compare two tutor replies](docs/tutor-review.md) · [Review the rubric](docs/rubric.md) · [Run the checks](#run-the-checks)
+[Read a scored example and compare two tutor replies](docs/tutor-review.md) · [Review the rubric](docs/rubric.md) · [Vision and roadmap](#vision--development-roadmap) · [Run the checks](#run-the-checks)
+
+## Vision & Development Roadmap
+
+STEMezy aims to help teachers decide what each learner should practise next. The goal is for students to recognise a mistake, correct it and apply the same idea independently in a new problem.
+
+**Available today.** The [local classroom](#run-the-local-classroom) generates practice across seven algebra and fraction topics, checks answers and intermediate steps, and offers rule-based hints. Teachers can review attempts, independent solutions and hint use, then export a CSV report. The [AI tutor evaluation](docs/tutor-review.md) is a separate teacher-led study. The classroom makes no live AI calls.
+
+### Planned development
+
+| Stage | What changes for the learner or teacher |
+| --- | --- |
+| 1. Diagnose prerequisites | Begin each unit with a short, ungraded check. Skip review of skills the learner already demonstrates. Use follow-up questions to distinguish a slip from a recurring difficulty. |
+| 2. Adapt practice | Start with quadratic equations. At **Basic**, choose and verify roots. At **Intermediate**, use the quadratic formula, including when a coefficient such as $b$ or $c$ is zero. At **Advanced**, solve by both formula and factorisation and explain the choice of method. |
+| 3. Track individual skills | Track progress separately for each skill. Give more credit to independent self-correction than to a solution reached after a hint. Let teachers review the evidence, record strengths and difficulties, and override the suggested next task. |
+| 4. Introduce live AI tutoring | Start with a small cue, then offer progressively more specific help. Check mathematical claims against verified solutions and evaluate explanations with the [teaching rubric](docs/rubric.md). |
+| 5. Expand the curriculum | Give Vieta’s formulas, analysis of roots across parameter values and word problems their own units. Extend the approach to physics and chemistry with subject-specific checks. |
+
+### How targeted practice would work
+
+Suppose a learner gets $D = 126$ for $2x^2 - 5x + 3 = 0$. That result is consistent with calculating $(25 - 4) \times 2 \times 3$. It does not prove which step went wrong.
+
+1. **Check the reasoning.** Ask “Which operation did you do first?” and try a second example.
+2. **Practise the missing skill.** If the difficulty is confirmed, give two short exercises such as $18 - 3 \times 4$ and $20 - 2 \times 3 \times 2$.
+3. **Return to equations.** Offer a brief reminder about operation order for $3x^2 - 7x + 2 = 0$. Gradually remove the reminder, then check whether the learner can find the discriminant of $2x^2 - 9x + 4 = 0$ without help.
+
+The two discriminants are $25$ and $49$, respectively. The teacher sees the evidence behind the recommendation. The learner sees a neutral prompt. See the [teaching principles](docs/teaching-principles.md) for the design shared across units.
 
 ## Run the local classroom
 
