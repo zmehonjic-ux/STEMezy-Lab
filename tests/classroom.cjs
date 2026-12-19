@@ -41,6 +41,11 @@ async function run() {
     await el('teacher').click();
     const rows = el('rows').locator('tr');
     assert.equal(await rows.count(), 3);
+    const download = page.waitForEvent('download');
+    await page.getByRole('link', { name: 'Export CSV' }).click();
+    const csv = await download;
+    assert.match(csv.suggestedFilename(), /^progress-[a-f0-9]{32}\.csv$/);
+    assert.equal(await csv.failure(), null);
     assert.equal(await rows.first().locator('td').nth(1).innerText(), '1 / 3');
     assert.equal(await rows.nth(1).locator('td').nth(4).innerText(), '1');
     assert(await fits());

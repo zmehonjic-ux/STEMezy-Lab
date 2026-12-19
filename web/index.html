@@ -17,7 +17,7 @@
 <label>Seed<input type="number" id="seed" min="0" max="999999" required></label>
 <button>Assign new set</button></form>
 <p class="muted">The seed reproduces a set. A new set starts at zero and saves a class summary.</p>
-<article><div class="head"><h2>Class progress</h2><div><a href="/sheet/student">Student sheet ↓</a> &nbsp; <a href="/sheet/teacher">Worked key ↓</a></div></div>
+<article><div class="head"><h2>Class progress</h2><div><a href="/api/progress.csv">Export CSV</a> &nbsp; <a href="/sheet/student">Student sheet ↓</a> &nbsp; <a href="/sheet/teacher">Worked key ↓</a></div></div>
 <div class="scroll"><table><thead><tr><th>Learner</th><th>Solved</th><th>Independent</th><th>Attempts</th><th>Hints¹</th><th>Next step</th></tr></thead><tbody id="rows"></tbody></table></div>
 <p class="muted">¹ Questions with a hint. Independent means correct on the first try without hints or step checks.</p></article>
 <article><div class="head"><h2 id="history"></h2><button id="preview">Practise as learner →</button></div><div id="events"></div></article>
