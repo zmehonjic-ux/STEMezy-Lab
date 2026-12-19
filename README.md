@@ -29,11 +29,15 @@ Repeat the one-minute lesson, stop the server and start it again. A01 should sti
 
 To reset all demo data, stop the server and move the database outside the repository. Keep it private. The next visit creates a fresh database.
 
-### Planned work
+### Save a class report
 
-1. [Clarify duplicate roots](https://github.com/zmehonjic-ux/STEMezy-Lab/issues/5) before adding more feedback rules.
-2. [Test keyboard navigation](https://github.com/zmehonjic-ux/STEMezy-Lab/issues/6) throughout a lesson.
-3. [Export a teacher CSV](https://github.com/zmehonjic-ux/STEMezy-Lab/issues/4) for records beyond the local history window.
+Choose **Export CSV** in Class progress before assigning a new set. The file contains one row for each fictional learner, including those with no attempts. It records topic, seed, assignment ID, question count, solved and independent counts, attempts and the number of questions with a hint. It excludes answers, feedback and keys. The export reads the active assignment at download time. Each new set has a different ID even if its seed is unchanged.
+
+### Keyboard practice
+
+Open Student preview and use the arrow keys to select a learner. Tab to an answer, a hint or a checkpoint. Press Enter to submit. Focus returns to the checkpoint after a step, to the answer after a hint or submission, and to the completion heading after the final answer.
+
+Chromium exercises keyboard navigation and checks status regions and focus. Manual screen reader verification is still pending. With a screen reader, listen for the hint, retry feedback and completion heading, and check for missing or repeated announcements.
 
 ### Optional step checks
 

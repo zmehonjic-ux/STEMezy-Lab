@@ -1,5 +1,7 @@
 *{box-sizing:border-box}
 :root{font:16px/1.5 system-ui,sans-serif;color:#172f42;background:#f3f7f7;--green:#006b5e;--line:#dce6e6}
+:focus-visible{outline:3px solid #0875d1;outline-offset:3px}
+header :focus-visible{outline-color:#65e1c1}
 body,h1,h2,p{margin:0}header{background:#102d40;color:white}
 header>div,main{width:min(1060px,92%);margin:auto}
 header>div,.head,.actions,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}

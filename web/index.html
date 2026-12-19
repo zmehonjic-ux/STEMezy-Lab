@@ -30,7 +30,7 @@
 <div class="head"><label>Learner<select id="who"><option>A01</option><option>A02</option><option>A03</option></select></label><div id="position"></div></div>
 <progress id="bar" aria-label="Completed questions"></progress>
 <article id="card">
-<h2 id="question"></h2>
+<h2 id="question" tabindex="-1"></h2>
 <div id="expression"></div>
 <form id="answer">
 <div id="fields"></div>
@@ -44,7 +44,7 @@
 </div>
 <div id="previewMath" aria-label="Answer preview"></div>
 <div class="actions"><button>Check answer</button><button type="button" id="hint" class="secondary">Get a hint</button></div></form>
-<p id="help"></p>
+<p id="help" role="status"></p>
 <div id="stepsArea">
 <h3>Check your working</h3>
 <p class="muted">Optional · Check a value at any stage. Using a step counts as assistance.</p>
