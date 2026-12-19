@@ -1,4 +1,5 @@
 """Ungraded quadratic prerequisites. Keep v1 item order stable for saved sessions."""
+import re
 from dataclasses import dataclass
 
 
@@ -8,6 +9,7 @@ class Skill:
     reminder: str
     items: tuple
     hypothesis: str = ""
+    format: str = ""
 
 
 # Each item contains the prompt, canonical answer and optionally a diagnostic response.
@@ -38,13 +40,56 @@ BANK = (
     Skill("Zero product", "Set each factor equal to zero, including any factor x.",
           (("x(x − 5) = 0", "0;5", "5"), ("x(x + 3) = 0", "-3;0", "-3"),
            ("x(2x − 8) = 0", "0;4", "4")), "May have divided by x and lost zero."),
+    Skill("Factoring out x", "Divide each term by x. Expand your result to check both terms.",
+          (("3x² − 5x = x( ___ )", "3x-5", "3x-5x"),
+           ("2x² + 7x = x( ___ )", "2x+7", "2x+7x"),
+           ("x² − 4x = x( ___ )", "x-4", "x-4x")),
+          "May be dividing only the first term by x. Ask the learner to expand the brackets.",
+          "Enter only the expression inside the brackets, using x and integer coefficients."),
+    Skill("Fraction value", "Compare the numerator with the denominator. Divide the top number by the bottom number.",
+          (("2 / 4", "1/2", "2"), ("3 / 12", "1/4", "4"), ("5 / 10", "1/2", "2")),
+          "The answers match the reciprocals. Ask which number was divided by which.",
+          "Enter a decimal or a fraction in lowest terms."),
 )
+
+V1_SIZE = 11
+
+
+def polynomial(raw):
+    """Allow short sums of integer terms, including common unsimplified mistakes."""
+    raw = raw.lower().replace("²", "^2")
+    if raw.startswith("(") and raw.endswith(")"):
+        raw = raw[1:-1]
+    if re.search(r"\d\s+\d", raw):
+        raise ValueError
+    raw = "".join(raw.split())
+    term = r"(?:(?:[0-9]{1,8}\*?)?x(?:\^2)?|[0-9]{1,8})"
+    if not re.fullmatch(r"[+-]?" + term + r"(?:[+-]" + term + r"){0,3}", raw):
+        raise ValueError
+    return raw.replace("*", "").lstrip("+")
+
+
+def coefficients(expr):
+    totals = [0, 0, 0]
+    for part in re.findall(r"[+-]?[^+-]+", expr):
+        degree = 2 if "^2" in part else int("x" in part)
+        factor = part.split("x")[0]
+        totals[degree] += int(factor + "1" if factor in ("", "+", "-") else factor)
+    return totals
 
 
 def normalize(raw, item, number):
     if raw is None:
         return None
     raw = raw.strip().replace("−", "-")
+    if "x" in item[1]:
+        expression = polynomial(raw)
+        return item[1] if coefficients(expression) == coefficients(item[1]) else expression
+    if " / " in item[0] and item[0][0].isdigit() and "/" in raw:
+        raw = raw.replace(" / ", "/")
+        value = number(raw)
+        if int(raw.split("/")[1]) != value.denominator:
+            raise ValueError
     if item[0].startswith("√") and raw.startswith(("±", "+/-")):
         return "±" + str(number(raw.replace("+/-", "±")[1:]))
     parts = raw.split(";")
@@ -53,11 +98,16 @@ def normalize(raw, item, number):
     return ";".join(str(n) for n in sorted(map(number, parts)))
 
 
-def plan(answers):
-    order = [(i, 0) for i in range(len(BANK))]
-    for i, response in enumerate(answers[:len(BANK)]):
-        if response != BANK[i].items[0][1]:
-            order.extend([(i, 1), (i, 2)])
+def plan(answers, legacy=False):
+    # Preserve the original follow-up positions for sessions started before v2.
+    order = []
+    blocks = [(0, V1_SIZE), (V1_SIZE, len(BANK))] if legacy else [(0, len(BANK))]
+    for start, end in blocks:
+        offset = len(order)
+        order.extend((i, 0) for i in range(start, end))
+        for i, response in enumerate(answers[offset:offset + end - start], start):
+            if response != BANK[i].items[0][1]:
+                order.extend([(i, 1), (i, 2)])
     return order
 
 
@@ -79,15 +129,17 @@ def result(skill, responses):
                 hypothesis=skill.hypothesis if matches >= 2 else "")
 
 
-def view(answers, report=False):
-    order = plan(answers)
+def view(answers, report=False, legacy=False):
+    order = plan(answers, legacy)
     index = len(answers)
     if index < len(order):
         i, j = order[index]
         prompt, expected, *_ = BANK[i].items[j]
-        return dict(phase="Follow-up" if j else "Initial check", prompt=prompt,
-                    position=index + 1 - (len(BANK) if j else 0),
-                    total=len(order) - len(BANK) if j else len(BANK), roots=";" in expected)
+        block = [pair for pair in order if bool(pair[1]) == bool(j)
+                 and (not legacy or (pair[0] < V1_SIZE) == (i < V1_SIZE))]
+        phase = "Additional check" if legacy and i >= V1_SIZE else "Initial check"
+        return dict(phase="Follow-up" if j else phase, prompt=prompt, format=BANK[i].format,
+                    position=block.index((i, j)) + 1, total=len(block), roots=";" in expected)
     groups = [[] for _ in BANK]
     for (i, _), value in zip(order, answers):
         groups[i].append(value)

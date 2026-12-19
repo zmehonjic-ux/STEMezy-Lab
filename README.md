@@ -14,7 +14,7 @@ STEMezy aims to help teachers decide what each learner should practise next. The
 
 ### Quadratic readiness check
 
-In the local classroom, select a fictional learner and choose **Start or resume check**. The first 11 questions cover signed arithmetic, powers, absolute value, operation order, radicals, division and the zero product. There is no timer, grade or hint. An incorrect or unsure response adds two follow-ups after the initial round. Invalid notation can be corrected without recording an attempt.
+In the local classroom, select a fictional learner and choose **Start or resume check**. The first 13 questions cover signed arithmetic, powers, absolute value, operation order, radicals, division, the zero product, factoring out x and the value of a fraction. Existing sessions keep their original sequence and get two additional prompts after the original check. There is no timer, grade or hint. An incorrect or unsure response adds two follow-ups after the initial round. Invalid notation can be corrected without recording an attempt.
 
 Open **Teacher report** to see the evidence after completion. Two correct follow-ups clear an initial slip. Two incorrect responses trigger a targeted reminder. Unresolved cases need a fresh independent check. A possible cause appears only when the same response pattern recurs. These rules are provisional. The check does not establish mastery in full equations.
 
