@@ -149,11 +149,13 @@ def grade(item, values):
         roots = [number(x) for x in raw.split(";")]
         if len(roots) > 2:
             raise ValueError
-        if set(roots) < set(item.expected):
+        distinct = set(roots)
+        if len(distinct) != len(roots):
+            return "You entered the same value twice. Enter each distinct root once."
+        expected = set(item.expected)
+        if distinct < expected:
             return "That root works. Is there another distinct root?"
-        if len(set(roots)) != len(roots):
-            return "Enter each distinct root once."
-        correct = set(roots) == set(item.expected)
+        correct = distinct == expected
     elif item.topic == "mixed":
         if not re.fullmatch(r"\d{1,8} \d{1,8}/[1-9]\d{0,7}", raw):
             raise ValueError
