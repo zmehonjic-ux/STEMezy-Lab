@@ -25,6 +25,61 @@ class ClassroomTests(unittest.TestCase):
         self.addCleanup(self.client.close)
         self.initial = self.client.post("/api/assign", json={}).json()
 
+    ready = ["-3", "-11", "12", "25", "-25", "6", "1", "49", "7", "-1", "5;0"]
+
+    def check_session(self, values):
+        path = "/api/readiness/0"
+        state = self.client.get(path).json()
+        for value in values:
+            self.assertNotIn("rows", state)
+            payload = dict(index=state["index"], revision=state["revision"], answer=value)
+            response = self.client.post(path, json=payload)
+            self.assertEqual(response.status_code, 200)
+            state = response.json()
+        return state
+
+    def test_readiness_independent_and_isolated(self):
+        before = self.client.get("/api/progress.csv").content
+        state = self.check_session(self.ready)
+        self.assertEqual((state["index"], state["reminders"], state["uncertain"]), (11, [], False))
+        self.assertEqual(self.client.get("/api/readiness/1").json()["index"], 0)
+        self.assertEqual(before, self.client.get("/api/progress.csv").content)
+        self.client.post("/api/assign", json={})
+        self.assertEqual(self.check_session([]), state)
+        self.assertEqual(self.client.post("/api/readiness/0", json=dict(state, answer="4")).status_code, 409)
+
+    def test_readiness_slip_and_repeated_pattern(self):
+        values = self.ready.copy()
+        values[0], values[6] = "-11", "126"
+        self.assertEqual(self.check_session(values)["total"], 4)
+        state = self.check_session(["-7", "3", "60", "8"])
+        self.assertEqual(len(state["reminders"]), 1)
+        self.assertNotIn("126", str(state))
+        rows = self.client.get("/api/readiness/0?report=true").json()["rows"]
+        self.assertEqual(rows[0]["action"], "Continue")
+        self.assertIn("subtracting", rows[6]["hypothesis"])
+        self.assertEqual(len(rows[6]["evidence"]), 3)
+
+    def test_readiness_unsure_and_notation(self):
+        values = self.ready.copy()
+        values[1], values[8], values[10] = None, "±7", "5"
+        state = self.check_session(values + [None, "-8", "6", "9", "−3;0", "0;4"])
+        self.assertEqual(state["reminders"], [])
+        self.assertTrue(state["uncertain"])
+
+    def test_readiness_conflict_and_invalid_input(self):
+        path = "/api/readiness/0"
+        state = self.check_session([])
+        payload = dict(revision=state["revision"], index=0, answer="1/0")
+        self.assertEqual(self.client.post(path, json=payload).status_code, 422)
+        self.assertEqual(state, self.check_session([]))
+        partial = self.check_session(["-3"])
+        self.assertEqual(self.client.post(path, json=payload).status_code, 409)
+        reset = self.client.post(path, json=dict(partial, answer=None, reset=True)).json()
+        self.assertEqual(reset["index"], 0)
+        self.assertNotEqual(state["revision"], reset["revision"])
+        self.assertEqual(self.client.post(path, json=payload).status_code, 409)
+
     def send(self, *values, kind="check", learner=0, index=0):
         return self.client.post("/api/action", json={
             "revision": self.initial["revision"], "learner": learner,

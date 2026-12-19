@@ -12,6 +12,8 @@ function mode(student) {
 function draw(reset) {
   const {rows, learner, config, task} = state;
   const selected = rows[learner];
+  $('diagnostic').href = $('studentCheck').href = '/readiness?learner=' + learner;
+  $('report').href = $('diagnostic').href + '&report=1';
   $('archive').replaceChildren();
   $('empty').hidden = state.history.length > 0;
   for (const entry of state.history) {

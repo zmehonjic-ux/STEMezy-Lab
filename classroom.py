@@ -14,12 +14,13 @@ from pathlib import Path
 from typing import Literal
 from uuid import uuid4
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+import readiness
 from practice import build, render
 
 app = FastAPI(title="STEMezy Classroom")
@@ -284,3 +285,49 @@ def sheet(kind: Literal["teacher", "student"]):
         items = current_lesson(db)[2]
     return PlainTextResponse(render(items, "en", kind == "teacher"),
                              headers={"Content-Disposition": f'attachment; filename="{kind}.md"'})
+
+
+class ReadinessAction(BaseModel):
+    revision: str = Field(max_length=40)
+    index: int = Field(ge=0)
+    answer: str | None = Field(max_length=64)
+    reset: bool = False
+
+
+@app.get("/readiness")
+def readiness_page():
+    return FileResponse(WEB / "readiness.html")
+
+
+@app.get("/api/readiness/{learner}")
+@app.post("/api/readiness/{learner}")
+def readiness_session(learner: int, request: Request, action: ReadinessAction | None = None,
+                      report: bool = False):
+    if learner not in range(3):
+        raise HTTPException(404, "Unknown learner.")
+    with transaction() as db:
+        db.execute("""CREATE TABLE IF NOT EXISTS readiness_v1 (
+            learner INTEGER PRIMARY KEY, revision TEXT, answers TEXT)""")
+        db.execute("INSERT OR IGNORE INTO readiness_v1 VALUES (?, ?, '[]')", (learner, uuid4().hex))
+        revision, saved = db.execute(
+            "SELECT revision, answers FROM readiness_v1 WHERE learner=?", (learner,)).fetchone()
+        answers = json.loads(saved)
+        if request.method == "POST":
+            if action is None:
+                raise HTTPException(422, "Missing submission.")
+            if (action.revision, action.index) != (revision, len(answers)):
+                raise HTTPException(409, "Session changed. Reload to continue.")
+            if action.reset:
+                answers, revision = [], uuid4().hex
+            else:
+                order = readiness.plan(answers)
+                if len(answers) >= len(order):
+                    raise HTTPException(409, "Check already complete.")
+                i, j = order[len(answers)]
+                try:
+                    answers.append(readiness.normalize(action.answer, readiness.BANK[i].items[j], number))
+                except ValueError:
+                    raise HTTPException(422, "Check the answer format. No response was recorded.")
+            db.execute("UPDATE readiness_v1 SET revision=?, answers=? WHERE learner=?",
+                       (revision, json.dumps(answers), learner))
+        return dict(revision=revision, index=len(answers), **readiness.view(answers, report))

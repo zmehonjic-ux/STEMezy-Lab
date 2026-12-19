@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>STEMezy · Quadratic readiness</title>
+<link rel="stylesheet" href="/web/style.css">
+<style>
+main {max-width:720px} header a {color:white} #prompt {font-size:2rem;margin:18px 0}
+.actions, #message {margin-top:16px} #results article p {margin-top:8px;overflow-wrap:anywhere}
+</style>
+<header><div><strong>STEM<span>ezy</span></strong><a href="/">Return to classroom</a></div></header>
+<main>
+<div class="eyebrow" id="identity"></div>
+<h1 id="title">Quadratic readiness</h1>
+<p id="intro">11 short questions, then follow-ups if needed. No grades, hints or time limit. Your place is saved after each response.</p>
+<article id="card" hidden>
+<div id="position" class="eyebrow"></div>
+<h2 id="prompt"></h2>
+<form id="entry">
+<label><b id="format"></b><input id="response" aria-describedby="prompt position" autocomplete="off" required maxlength="64"></label>
+<div class="actions"><button>Next</button><button type="button" class="secondary" id="skip">I'm not sure</button></div>
+</form></article>
+<p id="message" role="status"></p>
+<section id="results"></section>
+<div class="actions"><a id="resume" hidden>Resume check</a><button class="secondary" id="reset" hidden>Restart check</button></div>
+<footer>Local demo · Fictional learners only · Saved separately from class grades and CSV exports.</footer>
+</main><script src="/web/readiness.js"></script></html>
