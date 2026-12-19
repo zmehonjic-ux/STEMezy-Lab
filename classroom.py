@@ -1,5 +1,7 @@
 """Local teacher workspace and student preview. Run with one Uvicorn worker."""
+import csv
 import json
+from io import StringIO
 import re
 import sqlite3
 from contextlib import closing, contextmanager
@@ -257,6 +259,23 @@ def apply_action(current, a):
         raise HTTPException(422, "Check notation. Use 3/4, 0.75 or the format shown. No attempt recorded.")
     p.log = (p.log + [f"{a.index + 1} · {message}"])[-12:]
     return message
+
+
+@app.get("/api/progress.csv")
+def export_progress():
+    with transaction() as db:
+        revision, config, _, group = current_lesson(db)
+    output = StringIO(newline="")
+    writer = csv.writer(output)
+    writer.writerow(["learner", "topic", "seed", "assignment_id", "questions",
+                     "solved", "independent", "attempts", "hints"])
+    for i, p in enumerate(group, 1):
+        writer.writerow([f"A{i:02}", config.topic, config.seed, revision, config.count,
+                         p.solved, p.first, p.attempts, len(p.hints)])
+    return PlainTextResponse(output.getvalue(), media_type="text/csv", headers={
+        "Content-Disposition": f'attachment; filename="progress-{revision}.csv"',
+        "Cache-Control": "no-store",
+    })
 
 
 @app.get("/sheet/{kind}")

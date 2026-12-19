@@ -61,6 +61,9 @@ function draw(reset) {
 async function request(path, body) {
   if (busy) return;
   busy = true;
+  const previous = document.activeElement;
+  const fromRows = previous.closest("#rows");
+  let focus = previous;
   const controls = document.querySelectorAll('button,input,select');
   controls.forEach(c=>c.disabled=true);
   const status = $('notice');
@@ -72,6 +75,14 @@ async function request(path, body) {
     if(!response.ok) throw new Error(typeof result.detail==='string' ? result.detail : 'Review your inputs.');
     state = result;
     draw(path!=='action' || result.message==='Correct');
+    if (path === 'assign') focus = $('preview');
+    if (path === 'action' && body.kind === 'step') {
+      focus = $('checks').children[body.slot].querySelector('input');
+    } else if (path === 'action') {
+      focus = $('fields').querySelector('input') || $('question');
+    } else if (fromRows) {
+      focus = $('rows').querySelector('[aria-pressed="true"]');
+    }
     status.className = '';
     status.textContent = result.message==='Correct' ? 'Correct. Your progress is saved locally.' :
       body?.kind==='hint' ? '' : result.message || (path==='assign' ? 'New practice set assigned.' : '');
@@ -79,9 +90,12 @@ async function request(path, body) {
     status.className='error';
     status.textContent=e.message;
     if(state) $('who').selectedIndex = state.learner;
+    if(body?.kind === 'check') focus = activeField;
   } finally {
     controls.forEach(c=>c.disabled=false);
     busy=false;
+    if (document.activeElement === document.body || document.activeElement === previous)
+      focus?.focus();
   }
 }
 const select = i => request('lesson?learner='+i);
@@ -90,7 +104,10 @@ function send(kind,values=[],slot=null) {
   return request('action',{kind,values,slot,learner,revision,index:rows[learner].solved});
 }
 $('teacher').onclick = () => mode(false);
-$('student').onclick = $('preview').onclick = () => mode(true);
+$('student').onclick = $('preview').onclick = () => {
+  mode(true);
+  $('who').focus();
+};
 $('who').onchange = e => select(e.target.selectedIndex);
 $('plan').onsubmit = e => {
   e.preventDefault();

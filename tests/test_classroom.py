@@ -1,5 +1,7 @@
 """End-to-end HTTP checks for the optional classroom."""
+import csv
 import unittest
+from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -58,6 +60,33 @@ class ClassroomTests(unittest.TestCase):
         with patch("classroom.DATABASE", self.db.parent):
             self.assertEqual(self.send("-6;3/2").status_code, 503)
         self.assertEqual(self.client.get("/api/lesson").json()["rows"][0]["solved"], 0)
+
+    def test_progress_csv(self):
+        self.send("-6")
+        self.send("-6;3/2")
+        self.send(kind="hint", learner=1)
+        self.send(kind="hint", learner=1)
+        self.send("-6;3/2", learner=2)
+        response = self.client.get("/api/progress.csv")
+        self.assertTrue(response.headers["content-type"].startswith("text/csv"))
+        self.assertIn(self.initial["revision"], response.headers["content-disposition"])
+        rows = list(csv.reader(StringIO(response.text)))
+        self.assertEqual(rows[0], ["learner", "topic", "seed", "assignment_id", "questions",
+                                   "solved", "independent", "attempts", "hints"])
+        common = ["algebra", "4", self.initial["revision"], "3"]
+        self.assertEqual(rows[1:], [
+            ["A01", *common, "1", "0", "2", "0"],
+            ["A02", *common, "0", "0", "0", "1"],
+            ["A03", *common, "1", "1", "1", "0"],
+        ])
+        new = self.client.post("/api/assign", json={}).json()
+        self.assertNotEqual(new["revision"], self.initial["revision"])
+        fresh = list(csv.DictReader(StringIO(self.client.get("/api/progress.csv").text)))
+        self.assertEqual(len(fresh), 3)
+        for row in fresh:
+            self.assertEqual(row["assignment_id"], new["revision"])
+            for key in ("solved", "independent", "attempts", "hints"):
+                self.assertEqual(row[key], "0")
 
     def test_preview(self):
         self.assertEqual(self.client.get("/").status_code, 200)

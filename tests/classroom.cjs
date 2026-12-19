@@ -34,6 +34,7 @@ async function run() {
     assert.equal(await el('previewMath').locator('mfrac').count(),1);
     await el('answer').getByRole('button', {name: 'Check answer'}).click();
     await waitText('question', 'Solve the system');
+    assert(await el('fields').locator('input').first().evaluate(i => i.matches(':focus')));
     await el('who').selectOption({ label: 'A02' });
     await waitText('question', 'Solve the equation');
     await el('hint').click();
@@ -41,6 +42,11 @@ async function run() {
     await el('teacher').click();
     const rows = el('rows').locator('tr');
     assert.equal(await rows.count(), 3);
+    const download = page.waitForEvent('download');
+    await page.getByRole('link', { name: 'Export CSV' }).click();
+    const csv = await download;
+    assert.match(csv.suggestedFilename(), /^progress-[a-f0-9]{32}\.csv$/);
+    assert.equal(await csv.failure(), null);
     assert.equal(await rows.first().locator('td').nth(1).innerText(), '1 / 3');
     assert.equal(await rows.nth(1).locator('td').nth(4).innerText(), '1');
     assert(await fits());
@@ -51,6 +57,51 @@ async function run() {
     assert.equal(await latest.nth(4).innerText(), '1 / 9');
     assert.equal(await latest.nth(5).innerText(), '2');
     assert(await fits());
+    // From the teacher view onwards, navigate and submit using keys alone.
+    const press = key => page.keyboard.press(key);
+    const focused = target => target.evaluate(node => node.matches(':focus'));
+    async function tabTo(target) {
+      for (let i = 0; i < 40; i++) {
+        if (await focused(target)) return;
+        await press('Tab');
+      }
+      throw new Error('Cannot reach ' + target + ' by keyboard');
+    }
+    await tabTo(el('count'));
+    await press('Control+a');
+    await page.keyboard.type('1');
+    await press('Enter');
+    await page.waitForFunction(() => document.activeElement.id === 'preview');
+    await press('Enter');
+    assert(await focused(el('who')));
+    const changed = page.waitForResponse(r => r.url().endsWith('/api/lesson?learner=1'));
+    await press('ArrowDown');
+    await changed;
+    await page.waitForFunction(() => document.activeElement.id === 'who'
+      && document.activeElement.selectedIndex === 1 && !document.activeElement.disabled);
+    await tabTo(el('disc'));
+    await page.keyboard.type('225');
+    await press('Enter');
+    await waitText('notice', 'Discriminant verified');
+    assert(await focused(el('disc')));
+    await tabTo(el('hint'));
+    await press('Enter');
+    await waitText('help', 'Identify');
+    assert.equal(await el('help').getAttribute('role'), 'status');
+    const answer = el('fields').locator('input').first();
+    assert(await focused(answer));
+    await page.keyboard.type('-6');
+    await press('Enter');
+    await waitText('notice', 'That root works');
+    assert.equal(await el('notice').getAttribute('role'), 'status');
+    assert(await focused(answer));
+    await press('End');
+    await page.keyboard.type(';3/2');
+    await press('Enter');
+    await waitText('question', 'Set complete');
+    assert(await focused(el('question')));
+    assert(await el('answer').isHidden());
+    await waitText('position', '1 of 1 completed');
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();
