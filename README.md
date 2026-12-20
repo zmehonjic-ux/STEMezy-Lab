@@ -6,6 +6,8 @@ In a blind review of 60 AI tutoring replies, **all 60 earned full marks for math
 
 [Read a scored example and compare two tutor replies](docs/tutor-review.md) · [Review the rubric](docs/rubric.md) · [Vision and roadmap](#vision--development-roadmap) · [Run the checks](#run-the-checks)
 
+**[Lean 4 and Mathlib](formal/lean/README.md)** · 13 theorems connect quadratic equations to classroom feedback. The model distinguishes a missing root from a duplicate and checks whether an answer contains every solution.
+
 ## Vision & Development Roadmap
 
 STEMezy aims to help teachers decide what each learner should practise next. The goal is for students to recognise a mistake, correct it and apply the same idea independently in a new problem.
