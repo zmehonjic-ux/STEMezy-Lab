@@ -183,7 +183,7 @@ python lab.py
 python -m unittest discover -s tests
 ```
 
-The audit rejects inconsistent scores, incomplete reference sets, duplicate IDs and invalid fields. It does not evaluate prose or verify that a prompt matches its coefficients. [Calibration records](data/calibration.json) are visible examples. Seven are expected to fail and one is excellent. This distribution says nothing about model performance.
+The audit rejects inconsistent scores, incomplete reference sets, duplicate IDs and invalid fields. It verifies the rendered prompt against its equation template, coefficients and explicit domain. Free prose, the template itself and the original handwriting still require human checks. [Calibration records](data/calibration.json) are visible examples. Seven are expected to fail and one is excellent. This distribution says nothing about model performance.
 
 ### Input format and domains
 
@@ -194,7 +194,7 @@ assert check([1, -4, 13], "complex", []) == "incorrect"
 assert check([1, -4, 13], "complex", ["2+3*i", "2-3*i"]) == "correct"
 ```
 
-Root lists accept exact fractions, decimal points or commas, parentheses, explicit multiplication, rational divisors and sqrt of a rational. Use one string per root. Order and repeated entries do not matter. An explicit empty list means the empty set. A missing answer is unanswered. Nonreal entries in a real task are unsupported and need review. This is a restricted input format, not a general mathematical language. A fixed parameter can reduce a quadratic to a linear equation. Constant equations and general symbolic parameter ranges require separate review.
+Root lists accept exact fractions, decimal points or standalone decimal-comma literals (use a point for three digits after the separator to avoid grouping ambiguity), parentheses, explicit multiplication, rational divisors and sqrt of a rational. Use one string per root. Order and repeated entries do not matter. An explicit empty list means the empty set. A missing answer is unanswered. Nonreal entries in a real task are unsupported and need review. This is a restricted input format, not a general mathematical language. A fixed parameter can reduce a quadratic to a linear equation. Constant equations and general symbolic parameter ranges require separate review.
 
 ## Running a separate evaluation
 
@@ -205,7 +205,7 @@ python review.py packet private/cases.json > private/blank.json
 python review.py compare private/teacher.json private/reviewer.json
 ```
 
-Use a UTF-8 shell. Give each reviewer a separate copy of the blank packet and the rubric. Enter integer scores, a boolean hard_constraint_violation and a rationale. Preserve both completed files before comparison. Each pair in the report gives exact matches and applicable cases. Resolve disagreements with the teacher after recording them. The private directory is excluded from Git.
+Use a UTF-8 shell. Give each reviewer a separate copy of the blank packet and the rubric. Enter integer scores, a boolean hard_constraint_violation and a rationale. Preserve both completed files before comparison. Packets shuffle with a reproducible seed (override with --seed). The same ID must identify a task across packets. Export each rater's file separately before discussion. The comparison records SHA-256 digests, the overall confusion matrix (left rater on rows), unweighted Cohen's kappa (null when undefined), and exact matches over jointly applicable cases. Applicability differences are reported separately from numeric agreement in the disagreements list. A digest records what was compared and does not prove when ratings were frozen. Resolve disagreements with the teacher after recording them. The private directory is excluded from Git.
 
 ## Scope and provenance
 

@@ -23,6 +23,12 @@ class Rubric(unittest.TestCase):
                 self.assertEqual(result, dict(total=total, maximum=2*n,
                                              minimum=threshold, overall=expected))
 
+                if v[2] == 0:
+                    self.assertEqual(score(dict(zip(DIMENSIONS, v)), True), result)
+                else:
+                    with self.assertRaises(ValueError):
+                        score(dict(zip(DIMENSIONS, v)), True)
+
     def test_dataset(self):
         rows = json.loads(DATA.read_text(encoding="utf8"))
         self.assertEqual(len(list(audit(rows))), 8)

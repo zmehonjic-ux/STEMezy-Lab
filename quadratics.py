@@ -22,7 +22,12 @@ def parse(text):
     """Restricted arithmetic grammar. Never evaluate arbitrary Python input."""
     if not isinstance(text, str) or not 0 < len(text) <= 96:
         raise ValueError("Invalid expression length")
-    src = text.strip().replace("−", "-").replace(",", ".")
+    src = text.strip().replace("−", "-")
+    if "," in src:
+        # A comma is permitted only in one unambiguous decimal literal.
+        if not re.fullmatch(r"[+-]?[0-9]+,[0-9]+", src) or len(src.split(",")[1]) == 3:
+            raise ValueError("Use one root per field and a decimal point")
+        src = src.replace(",", ".")
     if not re.fullmatch(r"[0-9 +*/().isqrtI-]+", src):
         raise ValueError("Unsupported notation")
     tree = ast.parse(src, mode="eval")
@@ -41,7 +46,7 @@ def parse(text):
         if (isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
                 and node.func.id == "sqrt" and len(node.args) == 1 and not node.keywords):
             val = read(node.args[0])
-            if val.is_Rational and abs(val) <= 10**9:
+            if val.is_Rational and max(abs(val.p), val.q) <= 5 * 10**16:
                 return sp.sqrt(val)
         if isinstance(node, ast.BinOp):
             left, right = read(node.left), read(node.right)
@@ -59,7 +64,12 @@ def parse(text):
 
 def check(coefficients, domain, answer):
     expected = solve(coefficients, domain)
-    if answer is None or answer == "" or answer == [""]:
+    if isinstance(answer, str):
+        answer = answer.strip()
+    if isinstance(answer, list) and len(answer) == 1 and isinstance(answer[0], str):
+        if not answer[0].strip():
+            return "unanswered"
+    if answer is None or answer == "":
         return "unanswered"
     if domain == "real" and answer == "no real solutions":
         answer = []

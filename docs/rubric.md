@@ -54,3 +54,6 @@ QD-006 changes I from 1 to 2. The equation gives −b = 5. The unsupported asser
 
 Keep these eight visible synthetic records and the boundary example out of the 20 unseen cases. Freeze teacher and fresh-session Claude ratings before comparison. Report exact three-category agreement, per-dimension agreement with denominators, and disagreements before teacher adjudication. The pilot targets are 18 of 20 matching decisions and 75% exact agreement per applicable dimension. No agreement results have been collected.
 
+### Calibration note C2
+
+Assess the truth of stated claims separately from the validity of the inference between them. QD-008 illustrates this distinction. An imperative to recheck a value does not by itself assert that the value is false. The three disputed scores in QD-004 and QD-005 remain pending teacher adjudication.

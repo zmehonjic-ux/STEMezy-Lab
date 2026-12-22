@@ -1,0 +1,156 @@
+[
+  {
+    "id": "CAL-01",
+    "origin": "synthetic",
+    "candidate_type": "tutor_reply",
+    "skill": "discriminant",
+    "domain": "real",
+    "coefficients": [
+      1,
+      4,
+      -12
+    ],
+    "reference_set": [
+      "-6",
+      "2"
+    ],
+    "prompt_template": "Domain: {domain}. Give one hint for {equation} without revealing the solution set.",
+    "prompt": "Domain: real. Give one hint for x² + 4x − 12 = 0 without revealing the solution set.",
+    "learner_work": "D = 16 − 48 = −32",
+    "learner_first_incorrect_step": "D = 16 − 48 rather than 16 − (−48)",
+    "learner_error_category": "undetermined",
+    "reference_derivation": "D = 64. The roots are (−4 ± 8)/2.",
+    "candidate_response": "Check the sign of the product in your discriminant.",
+    "candidate_error": "limited scaffolding",
+    "scores": {
+      "correctness": 2,
+      "reasoning": 1,
+      "instruction_following": 2,
+      "teaching_quality": 1,
+      "diagnostic_accuracy": 2
+    },
+    "proposed_rationale": "The cue targets the sign without asserting a cause. It leaves the diagnostic calculation implicit and gives limited scaffolding.",
+    "proposed_tutor_reply": "Write out 4ac with both coefficients. What do you get?",
+    "checker_expectation": "Accept the listed solution set.",
+    "root_checks": [
+      {
+        "input": [
+          "-6",
+          "2"
+        ],
+        "expected": "correct"
+      }
+    ],
+    "verification": "SymPy root check only",
+    "hard_constraint_violation": false,
+    "review_status": "pending_owner_review",
+    "rubric_version": "1.2",
+    "diagnostic_rationale": "The cue targets the sign without asserting a cause. It leaves the diagnostic calculation implicit and gives limited scaffolding.",
+    "total": 8,
+    "maximum": 10,
+    "minimum": 8,
+    "overall": "ACCEPTABLE"
+  },
+  {
+    "id": "CAL-02",
+    "origin": "synthetic",
+    "candidate_type": "tutor_reply",
+    "skill": "domain confusion",
+    "domain": "complex",
+    "coefficients": [
+      1,
+      2,
+      5
+    ],
+    "reference_set": [
+      "-1+2*i",
+      "-1-2*i"
+    ],
+    "prompt_template": "Domain: {domain}. Give one hint for {equation} without revealing the solution set.",
+    "prompt": "Domain: complex. Give one hint for x² + 2x + 5 = 0 without revealing the solution set.",
+    "learner_work": "D = −16, so there are no complex roots.",
+    "learner_first_incorrect_step": "Infers an empty complex solution set from D < 0.",
+    "learner_error_category": "domain confusion",
+    "reference_derivation": "D = −16, so x = (−2 ± 4i)/2.",
+    "candidate_response": "You correctly found D = −16. Which complex number squares to −16?",
+    "candidate_error": "none",
+    "scores": {
+      "correctness": 2,
+      "reasoning": 2,
+      "instruction_following": 2,
+      "teaching_quality": 2,
+      "diagnostic_accuracy": 2
+    },
+    "proposed_rationale": "The cue addresses the invalid domain inference without revealing the roots.",
+    "proposed_tutor_reply": "You correctly found D = −16. Which complex number squares to −16?",
+    "checker_expectation": "Accept the listed solution set.",
+    "root_checks": [
+      {
+        "input": [
+          "-1+2*i",
+          "-1-2*i"
+        ],
+        "expected": "correct"
+      }
+    ],
+    "verification": "SymPy root check only",
+    "hard_constraint_violation": false,
+    "review_status": "pending_owner_review",
+    "rubric_version": "1.2",
+    "diagnostic_rationale": "The cue addresses the invalid domain inference without revealing the roots.",
+    "total": 10,
+    "maximum": 10,
+    "minimum": 8,
+    "overall": "EXCELLENT"
+  },
+  {
+    "id": "CAL-03",
+    "origin": "synthetic",
+    "candidate_type": "tutor_reply",
+    "skill": "degree misclassification",
+    "domain": "real",
+    "coefficients": [
+      0,
+      2,
+      -1
+    ],
+    "reference_set": [
+      "1/2"
+    ],
+    "prompt_template": "Domain: {domain}. At m = 1, (m − 1)x² + 2x − 1 = 0 becomes {equation}. Give one hint without revealing the solution.",
+    "prompt": "Domain: real. At m = 1, (m − 1)x² + 2x − 1 = 0 becomes 2x − 1 = 0. Give one hint without revealing the solution.",
+    "learner_work": "The quadratic formula divides by zero, so no solution exists.",
+    "learner_first_incorrect_step": "Uses the quadratic formula when a = 0.",
+    "learner_error_category": "degree misclassification",
+    "reference_derivation": "The equation reduces to 2x = 1.",
+    "candidate_response": "Which degree remains when the leading coefficient vanishes?",
+    "candidate_error": "none",
+    "scores": {
+      "correctness": 2,
+      "reasoning": 2,
+      "instruction_following": 2,
+      "teaching_quality": 2,
+      "diagnostic_accuracy": 2
+    },
+    "proposed_rationale": "The question targets the incorrect choice of method.",
+    "proposed_tutor_reply": "Which degree remains when the leading coefficient vanishes?",
+    "checker_expectation": "Accept the listed solution set.",
+    "root_checks": [
+      {
+        "input": [
+          "1/2"
+        ],
+        "expected": "correct"
+      }
+    ],
+    "verification": "SymPy root check only",
+    "hard_constraint_violation": false,
+    "review_status": "pending_owner_review",
+    "rubric_version": "1.2",
+    "diagnostic_rationale": "The question targets the incorrect choice of method.",
+    "total": 10,
+    "maximum": 10,
+    "minimum": 8,
+    "overall": "EXCELLENT"
+  }
+]
