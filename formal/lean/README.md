@@ -39,7 +39,7 @@ the 13 named theorems. No proof uses `sorry` or a project-specific axiom.
 ## Connection to the classroom
 
 [compare.py](compare.py) calls [practice.build](../../practice.py) and
-[classroom.grade](../../classroom.py) on 25 exercises for each of four
+[lesson.grade](../../lesson.py) on 25 exercises for each of four
 seeds (4, 17, 31, 42). It sends coefficients, a discriminant witness and
 normalized submissions to [Compare.lean](Compare.lean). Lean checks the
 witness and derives both roots without reading the Python answer key.

@@ -1,0 +1,42 @@
+/* The learner's page. One phone screen holds the equation, the boxes, the feedback and the number pad. */
+*{box-sizing:border-box}
+:root{font:17px/1.4 system-ui,sans-serif;color:#172f42;background:#f3f7f7;--green:#006b5e;--line:#cbd9d9}
+body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+h1,p,ol{margin:0}[hidden]{display:none!important}
+:focus-visible{outline:3px solid #0875d1;outline-offset:2px}
+header{background:#102d40;color:white;display:flex;justify-content:space-between;align-items:center;padding:7px 16px;min-height:46px}
+header strong{font-size:20px;letter-spacing:-.6px}header span{color:#65e1c1}
+button,input,summary{font:inherit;touch-action:manipulation}
+button{min-height:46px;border:0;border-radius:10px;padding:8px 16px;background:var(--green);color:white;font-weight:650;cursor:pointer}
+button.soft{background:#dcefea;color:#00574c}
+#leave{min-height:32px;padding:4px 10px;background:none;color:#d6e7eb;font-weight:500;font-size:15px}
+input{border:2px solid var(--line);border-radius:10px;background:white;color:inherit;min-width:0;width:100%;padding:8px 10px;font-size:21px}
+main{flex:1;display:flex;flex-direction:column;gap:9px;width:min(560px,100%);margin:0 auto;padding:12px 16px 16px}
+h1{font-size:17px;font-weight:600}
+#place{color:#496170;font-size:15px}
+#equation,#workedEquation{font:500 27px/1.25 Georgia,"Times New Roman",serif;text-align:center;background:white;border:1px solid var(--line);border-radius:12px;padding:11px 6px}
+#answer{display:grid;gap:9px}
+#pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#pair label,#checks label{display:flex;align-items:center;gap:7px;font-weight:600;white-space:nowrap}
+.feedback:not(:empty),#hint:not(:empty){padding:10px 12px;border-radius:10px;background:#e2eafc;color:#1c3157;font-size:18px}
+#hint:not(:empty){background:#fdf2d8;color:#553c05}
+.feedback.error:not(:empty){background:#ffe9d6;color:#83320f}
+#praise:not(:empty){color:#00574c;background:#d8f2e8;border-radius:10px;padding:8px 12px;font-weight:650}
+.note{font-size:14.5px;color:#516474}
+summary{padding:8px 0;font-weight:600;color:#00574c;cursor:pointer}
+#checks form{display:grid;grid-template-columns:1fr auto;gap:5px 9px;align-items:center;margin-top:9px}
+#checks small{grid-column:1/-1;font-size:15px;font-weight:600;color:#1c3157}#checks small:empty{display:none}
+#checks [data-passed=true] input{border-color:#14826a}#checks [data-passed=true] small{color:#00574c}
+#dock{position:sticky;bottom:0;margin:auto -16px -16px;padding:9px 16px 11px;background:#e4ecec;border-top:1px solid var(--line);display:grid;gap:7px}
+#keys{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#keys button{background:white;color:#17384a;font-size:21px;font-weight:500;padding:0;min-height:44px;user-select:none;-webkit-user-select:none}
+#keys button:nth-child(4n),#keys #nextBox{background:#d2e4e4}
+#keys #nextBox{grid-column:span 2;font-size:18px}
+#send{display:flex;gap:8px;flex-wrap:wrap}#send button{padding:8px 11px}#send .soft{background:white;flex:1 0 auto}#submit{flex:5 0 auto}
+.busy button{opacity:.75}
+#door{justify-content:center}#enter{display:grid;gap:14px}#door h1,#end h1{font-size:24px}
+#code{font-size:34px;letter-spacing:12px;text-align:center}
+#worked ol{padding-left:24px;display:grid;gap:7px;overflow-wrap:anywhere}
+#end{justify-content:center;text-align:center;gap:14px}
+@media(max-height:500px){#dock{position:static}}
+@media(hover:hover) and (pointer:fine){#keys{display:none}main{padding-top:26px}}

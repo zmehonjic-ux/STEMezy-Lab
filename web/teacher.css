@@ -1,0 +1,20 @@
+/* The teacher's page of a class trial. It builds on style.css. */
+[hidden]{display:none!important}
+header select{width:auto;padding:7px 10px;font-size:14px;color:#172f42}
+h3{font-size:15px;margin:18px 0 6px}ul,ol{margin:12px 0 0;padding-left:22px}li{margin:4px 0}
+main span{color:inherit}
+#plan{grid-template-columns:repeat(3,minmax(0,1fr)) auto;margin-top:16px}
+#lock{display:grid;gap:14px;max-width:340px}
+#connect{display:flex;gap:30px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+#connect>div{flex:1 1 340px}#large{display:grid;justify-items:center;gap:7px;font-size:13px}#qr{width:210px;height:210px;border:1px solid var(--line);border-radius:12px}
+summary{cursor:pointer;margin-top:14px;font-size:14px;color:var(--green);font-weight:650}
+#address{font:600 25px/1.4 ui-monospace,Consolas,monospace;margin-top:8px;overflow-wrap:anywhere}
+#choice{max-width:240px;margin-top:10px}
+.button{background:var(--green);color:white;border-radius:9px;padding:11px 15px;text-decoration:none}
+.alert{background:#ffeedb;color:#8c3814;padding:15px;border-radius:10px;margin:15px 0}
+#mistakes p{margin-top:12px}#rows td{font-variant-numeric:tabular-nums;padding:6px 12px}#rows button{padding:5px 11px}
+#rows tr[data-late=true] td:nth-child(8){color:#99411a;font-weight:650}
+.entries small{display:block;color:#516474}.entries td:nth-child(-n+4){white-space:nowrap}.entries td:nth-child(5){min-width:230px}
+#trials button{padding:7px 11px;margin-right:6px}#trials .remove{background:#fbe9e2;color:#8c3814}
+@media(max-width:760px){#plan{grid-template-columns:1fr 1fr}#plan button{grid-column:auto}}
+@media(max-width:480px){#plan{grid-template-columns:1fr}}

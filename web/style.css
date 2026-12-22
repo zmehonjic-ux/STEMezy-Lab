@@ -25,8 +25,8 @@ th{letter-spacing:0;color:#496170;background:#f5f8f8}td,th{padding:12px;border-b
 
 #fields{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.actions{justify-content:start;margin-top:18px}
 progress{width:100%;accent-color:var(--green);height:12px;margin-top:18px}
-#notice:not(:empty),#help:not(:empty){background:#dff4ec;color:#125647;padding:15px;border-radius:10px;margin:15px 0}
-#notice.error:not(:empty){background:#ffeedb;color:#8c3814}#notice.retry:not(:empty){background:#e8eefb;color:#22375c}footer{margin-top:34px}
+#notice:not(:empty),#feedback:not(:empty),#help:not(:empty){background:#dff4ec;color:#125647;padding:15px;border-radius:10px;margin:15px 0}
+#notice.error:not(:empty),#feedback.error:not(:empty){background:#ffeedb;color:#8c3814}#feedback.retry:not(:empty){background:#e8eefb;color:#22375c}footer{margin-top:34px}
 @media(max-width:650px){#plan{grid-template-columns:1fr 1fr}#plan label:first-child,#plan button{grid-column:1/-1}article{padding:18px}main{padding-top:22px}nav{gap:2px}nav button{padding:9px}header>div{justify-content:center}}
 #question{font:600 18px/1.45 system-ui;margin:0}
 #expression:not(:empty){display:grid;justify-items:center;gap:8px;background:#f2f7f8;padding:22px 6px;margin:14px 0 23px;border-radius:12px;font-size:clamp(21px,4vw,30px)}

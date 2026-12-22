@@ -7,7 +7,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from classroom import grade
+from lesson import grade
 from practice import build
 
 STATUSES = {"correct", "missing", "duplicate", "wrong"}

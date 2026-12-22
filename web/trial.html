@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>STEMezy</title>
+<link rel="stylesheet" href="/web/trial.css">
+<header><strong>STEM<span>ezy</span></strong><button type="button" id="leave" hidden></button></header>
+<main id="door" hidden>
+<form id="enter" autocomplete="off">
+<h1 data-t>Enter your code</h1>
+<input id="code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required aria-label="Code" data-label="Code">
+<button data-t>Start</button>
+</form>
+<p class="feedback" id="doorNote" role="status"></p>
+</main>
+<main id="work" hidden>
+<p id="place"></p>
+<p id="praise" role="status"></p>
+<h1 data-t>Solve the equation</h1>
+<p id="equation" tabindex="-1"></p>
+<form id="answer" autocomplete="off">
+<div id="pair">
+<label><span aria-hidden="true">x₁ =</span><input inputmode="none" maxlength="12" autocomplete="off" aria-label="First solution" data-label="First solution"></label>
+<label><span aria-hidden="true">x₂ =</span><input inputmode="none" maxlength="12" autocomplete="off" aria-label="Second solution" data-label="Second solution"></label>
+</div>
+<p class="feedback" id="feedback" role="status"></p>
+<p id="hint" role="status"></p>
+<p class="note" id="single" data-t>If there is only one solution, leave the second box empty.</p>
+</form>
+<details id="steps"><summary data-t>Check a step</summary>
+<p class="note" data-t>Optional. A checked step counts as help.</p>
+<div id="checks"></div></details>
+<div id="dock">
+<div id="keys" role="group" aria-label="Number pad" data-label="Number pad">
+<button type="button" data-key="7">7</button><button type="button" data-key="8">8</button><button type="button" data-key="9">9</button><button type="button" data-key="back" aria-label="Delete" data-label="Delete">⌫</button>
+<button type="button" data-key="4">4</button><button type="button" data-key="5">5</button><button type="button" data-key="6">6</button><button type="button" data-key="−" aria-label="Minus" data-label="Minus">−</button>
+<button type="button" data-key="1">1</button><button type="button" data-key="2">2</button><button type="button" data-key="3">3</button><button type="button" data-key="/" aria-label="Fraction bar" data-label="Fraction bar">/</button>
+<button type="button" data-key=",">,</button><button type="button" data-key="0">0</button><button type="button" data-key="next" id="nextBox" aria-label="Next box" data-label="Next box">x₁ ⇄ x₂</button>
+</div>
+<div id="send"><button type="button" class="soft" id="askHint" data-t>Hint</button><button type="button" class="soft" id="askSolution" data-t hidden>See the solution</button><button form="answer" id="submit" data-t>Check answer</button></div>
+</div>
+</main>
+<main id="worked" hidden>
+<p id="workedEquation" tabindex="-1"></p>
+<h1 data-t>Solution</h1>
+<ol id="workedSteps"></ol>
+<p class="note" id="workedNote"></p>
+<button type="button" id="next"></button>
+<p class="feedback" id="workedFeedback" role="status"></p>
+</main>
+<main id="end" hidden>
+<h1 id="endTitle" tabindex="-1"></h1>
+<p id="score"></p>
+</main>
+<script src="/web/words.js"></script><script src="/web/trial.js"></script></html>

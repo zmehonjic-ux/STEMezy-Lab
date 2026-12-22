@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>STEMezy · Class trial</title>
+<link rel="stylesheet" href="/web/style.css"><link rel="stylesheet" href="/web/teacher.css">
+<header><div><strong>STEM<span>ezy</span></strong><select id="lang" aria-label="Language" data-label="Language">
+<option value="en">English</option><option value="bs">Bosanski</option><option value="sr">Српски</option></select></div></header>
+<main>
+<h1 data-t>Class trial</h1>
+<p role="status" id="notice"></p>
+<form id="lock" hidden><label><span data-t>Enter the PIN shown on the teacher's computer.</span><input id="pin" inputmode="numeric" autocomplete="off" required></label><button data-t>Open</button></form>
+<div id="desk" hidden>
+<div id="running" hidden>
+<article id="connect"><div>
+<h2 data-t>Phones open this address</h2>
+<p id="address"></p>
+<label id="choice"><span data-t>Address</span><select id="host"></select></label>
+<ol><li data-t>Connect the phones to the same network as this computer, for example the Wi-Fi of the same router.</li><li data-t>Learners scan their slip, or this code and type their four digits.</li><li data-t>If the page does not open on one phone, turn off its mobile data. If it opens on none, allow Python through the Windows firewall or choose another address.</li></ol>
+<div class="actions"><a class="button" id="slips" target="_blank" data-t>Print slips with codes</a><button type="button" class="secondary" id="close" data-t>Close the trial</button></div>
+<details><summary data-t>This page on another device</summary><p class="muted" id="elsewhere"></p></details></div>
+<a id="large" target="_blank"><img id="qr" alt=""><span data-t>Open large for a projector</span></a></article>
+<p class="alert" id="offline" data-t hidden>This computer is not on a network. Connect it to the Wi-Fi for the class and reload the page.</p>
+</div>
+<div id="results" hidden>
+<article><div class="head"><h2 data-t>Progress</h2><a id="export" data-t>Export all answers (CSV)</a></div>
+<div class="scroll"><table><thead><tr><th data-t>Code</th><th data-t>Question</th><th data-t>Solved</th><th data-t>Independent¹</th><th data-t>Attempts</th><th data-t>Hints</th><th data-t>Solutions seen</th><th data-t>Last entry</th><th data-t>Next step</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="muted" data-t>¹ Correct on the first try without a hint or a checked step.</p></article>
+<article id="mistakes"><h2 data-t>After a mistake</h2>
+<p id="asked"></p><p id="advised"></p>
+<div id="slipsSeen"><h3 data-t>Possible slips, by number of learners</h3><ul id="causes"></ul></div></article>
+<article id="learner" hidden><h2 id="whose"></h2>
+<p class="muted" id="none" data-t>No answers yet.</p>
+<div class="scroll"><table class="entries"><thead><tr><th data-t>Time</th><th data-t>Equation</th><th data-t>Entry</th><th data-t>Result</th><th data-t>Shown to the learner</th><th data-t>Possible cause</th></tr></thead><tbody id="entries"></tbody></table></div>
+<p class="muted" data-t>Newest first. A possible cause is a hypothesis. Ask the learner to show the step.</p></article>
+</div>
+<article><h2 data-t>New trial</h2>
+<form id="plan">
+<label><span data-t>Number of codes</span><input type="number" id="seats" min="1" max="30" value="10" required></label>
+<label><span data-t>Equations for each learner</span><input type="number" id="questions" min="1" max="8" value="5" required></label>
+<label><span data-t>Language for learners</span><select id="learners"><option value="en">English</option><option value="bs">Bosanski</option><option value="sr">Српски</option></select></label>
+<button data-t>Create codes</button></form>
+<p class="muted" data-t>Everyone gets the same kinds of equations with other numbers. The first five have whole solutions. The sixth has a double one, and the last two have a fraction.</p>
+<p class="muted" data-t>The app never asks for a name. Let each learner or pair draw a slip and keep no list of who got which.</p></article>
+<article id="past" hidden><h2 data-t>All trials</h2>
+<div class="scroll"><table><thead><tr><th data-t>Created</th><th data-t>Codes</th><th data-t>Equations</th><th data-t>Status</th><td></td></tr></thead><tbody id="trials"></tbody></table></div></article>
+</div>
+</main><script src="/web/words.js"></script><script src="/web/teacher.js"></script></html>

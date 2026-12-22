@@ -3,7 +3,7 @@ from fractions import Fraction as F
 from itertools import product
 from math import gcd
 
-from error_patterns import (SLIPS, discriminant_slips, explain_discriminant, explain_roots,
+from error_patterns import (FACTORS, SLIPS, discriminant_slips, explain_discriminant, explain_roots,
                             pair, root_slips)
 
 
@@ -88,7 +88,9 @@ class ErrorPatterns(unittest.TestCase):
                     ambiguous.add(equation)
                     self.assertEqual(found.question, "")
                 else:
-                    self.assertEqual(found.question, SLIPS[slip][0])
+                    # With c = 0 a reversed sign usually comes from the factors, not from the formula.
+                    self.assertEqual(found.question, FACTORS if equation[2] == 0 and slip == "sign-b"
+                                     else SLIPS[slip][0])
             for slip, value, _ in discriminant_slips(*equation):
                 self.assertIn(slip, explain_discriminant(equation, value).causes)
         self.assertEqual(ambiguous, {(1, 0, -1), (4, 0, -1), (6, -35, 49), (6, 35, 49)})
