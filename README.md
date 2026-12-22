@@ -1,5 +1,7 @@
 # STEMezy Lab
 
+STEMezy is a local math classroom. It links a learner’s wrong answer to a likely slip, asks about that step and shows the teacher every answer. Built by a mathematics teacher with AI coding assistants. Includes a study of AI tutor replies.
+
 **How useful is a correct answer to a learner who made a mistake?**
 
 In a blind review of 60 AI tutoring replies, **all 60 earned full marks for mathematical correctness, but only 24 earned full marks for teaching quality**. One classroom example shows how a small change in wording can leave more reasoning to the learner.
@@ -236,6 +238,6 @@ Use a UTF-8 shell. Give each reviewer a separate copy of the blank packet and th
 
 ## Scope and provenance
 
-The teacher defined the project, diagnostic criterion and scoring thresholds. Codex and Claude contributed synthetic calibration material and review. Codex implemented the tools. No student records, commercial platform tasks or credentials are included. Classroom deployment, model calls, symbolic parameter classification and raw pilot records remain outside this release.
+The teacher defined the project, diagnostic criterion and scoring thresholds. Codex and Claude contributed synthetic calibration material and review. No student records, commercial platform tasks or credentials are included. Classroom deployment, model calls, symbolic parameter classification and raw pilot records remain outside this release.
 
 The [QA notes](docs/qa.md) list the review findings, open questions and steps for handwritten work. The calibration ratings have no teacher sign-off yet. The code is available under the [MIT licence](LICENSE).
