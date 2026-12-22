@@ -51,7 +51,8 @@ different spellings of the same numbers.
 
 The theorems apply to the Lean definitions. The comparison samples the
 Python implementation. It does not prove the parser, generator code,
-wording or teaching effectiveness. The separate SymPy checker in
+wording or teaching effectiveness. The slips in
+[error_patterns.py](../../error_patterns.py) are outside the model. The separate SymPy checker in
 `quadratics.py` accepts sets and has different duplicate semantics.
 The cancellation lemmas illustrate algebraic reasoning independently
 of the classroom grader.

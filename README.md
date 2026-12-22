@@ -6,7 +6,7 @@ In a blind review of 60 AI tutoring replies, **all 60 earned full marks for math
 
 | Learner | Teacher |
 |---|---|
-| ![Learner view. The equation 2x² + 9x − 18 = 0, an answer field with a preview and the message That root works, is there another distinct root?](docs/images/student.png) | ![Teacher view. A table of three fictional learners with solved questions, attempts, hints and a next step.](docs/images/teacher.png) |
+| ![Learner view. The answer 6; −3/2 to 2x² + 9x − 18 = 0 leads to the question What is b in this equation? What is −b?](docs/images/student.png) | ![Teacher view. Three fictional learners with a next step each, and a list of one learner’s answers with a possible cause.](docs/images/teacher.png) |
 
 The [local classroom](#run-the-local-classroom) with fictional learners.
 
@@ -18,7 +18,7 @@ The [local classroom](#run-the-local-classroom) with fictional learners.
 
 STEMezy aims to help teachers decide what each learner should practise next. The goal is for students to recognise a mistake, correct it and apply the same idea independently in a new problem.
 
-**Available today.** The [local classroom](#run-the-local-classroom) generates practice across seven algebra and fraction topics, checks answers and intermediate steps, and offers rule-based hints. Teachers can review attempts, independent solutions and hint use, then export a CSV report. The [AI tutor evaluation](docs/tutor-review.md) is a separate teacher-led study. The classroom makes no live AI calls.
+**Available today.** The [local classroom](#run-the-local-classroom) generates practice across seven algebra and fraction topics, checks answers and intermediate steps, and offers rule-based hints. On quadratic equations it [links common wrong answers to a possible slip](#wrong-answers-that-point-to-a-slip), asks the learner about that step and shows the teacher both. Teachers can review every answer, independent solutions and hint use, then export a CSV report. The [AI tutor evaluation](docs/tutor-review.md) is a separate teacher-led study. The classroom makes no live AI calls.
 
 ### Quadratic readiness check
 
@@ -40,7 +40,7 @@ The local demo shares teacher and learner views without authentication. Each lea
 
 ### How targeted practice would work
 
-Suppose a learner gets $D = 126$ for $2x^2 - 5x + 3 = 0$. That result is consistent with calculating $(25 - 4) \times 2 \times 3$. It does not prove which step went wrong.
+Suppose a learner gets $D = 126$ for $2x^2 - 5x + 3 = 0$. That result is consistent with calculating $(25 - 4) \times 2 \times 3$. It does not prove which step went wrong. The discriminant check already recognises $126$ and asks which operation came first. The remaining steps are planned.
 
 1. **Check the reasoning.** Ask “Which operation did you do first?” and try a second example.
 2. **Practise the missing skill.** If the difficulty is confirmed, give two short exercises such as $18 - 3 \times 4$ and $20 - 2 \times 3 \times 2$.
@@ -61,23 +61,44 @@ Open [the classroom](http://127.0.0.1:8765) in the same computer’s browser. Th
 
 **Try a one-minute lesson.** On the initial algebra set (seed 4), select A01 and open Student preview. Check the discriminant with `225`. Submit `-6` alone, then `-6; 3/2`. Return to Teacher. One question is solved after two attempts. A02 and A03 have separate progress. The step check counts as assistance.
 
-The web preview uses English prompts and rule-based feedback. Enter numbers, exact fractions or decimals. Separate distinct roots with semicolons. Use a space in mixed numbers. Two unsuccessful attempts reveal a hint. Invalid notation does not consume an attempt. The editor previews typed numbers and stacked fractions using native MathML. The keypad supports signs, fraction bars, decimal points and separators. Enter numerical values rather than free-form equations.
+**Then make three mistakes.** Select A02 and submit `6; -3/2`, `-12; 3` and `-6; 1`. Each answer leads to a different question. Open the worked solution and try the similar equation. In the Teacher view, select A02 to see each answer with a possible cause.
+
+The web preview uses English prompts and rule-based feedback. Enter numbers, exact fractions or decimals. Separate distinct roots with semicolons. Use a space in mixed numbers. Two unsuccessful attempts reveal a hint, unless the last answer already led to a question about a specific step. After three, the learner can open a worked solution and then gets a similar question. If that one also takes three attempts, the learner can move on. Invalid notation does not consume an attempt. The editor previews typed numbers and stacked fractions using native MathML. The keypad supports signs, fraction bars, decimal points and separators. Enter numerical values rather than free-form equations.
+
+### Wrong answers that point to a slip
+
+[error_patterns.py](error_patterns.py) computes what common slips would produce for the assigned equation and compares the learner’s answer with the results. For $2x^2 + 9x - 18 = 0$ the roots are $-6$ and $3/2$.
+
+| Slip | Answer | Question for the learner |
+|---|---|---|
+| $b$ instead of $-b$, or reversed signs in the factors | `6; -3/2` | What is b in this equation? What is −b? |
+| Wrong denominator | `-12; 3` or `-24; 6` | What did you divide by? What is 2a here? |
+| $D$ instead of $\sqrt{D}$ | `-117/2; 54` | Did you use D or √D in the formula? |
+| Sign of $4ac$ | $D = -63$ | Write out 4ac using the values of a and c from the equation. What do you get? |
+| Order of operations | $D = -2772$ | In b² − 4ac, which operation did you do first? |
+| Value of $b^2$ | $D = 162$ | Multiply b by itself, with its sign. What do you get? |
+| One value wrong | `-6; 1` | One of your values is a root. Substitute each value into the equation. Which one gives 0? |
+| One root missing | `-6` | That root works. Is there another distinct root? |
+
+A match is a hypothesis. The teacher sees it next to the answer. The learner sees only the question. If two slips would give the same answer, the learner is asked to substitute and the teacher sees both. The same slip on two questions sets the teacher’s next step. Any other wrong answer gets a request to substitute the values.
+
+The thresholds are provisional. The questions have not been scored with the [rubric](docs/rubric.md) yet.
 
 ### Local progress and history
 
-SQLite stores the current assignment in the ignored file `private/classroom.sqlite3`. Each action reads and updates the lesson in one transaction. On restart the app rebuilds exercises from the seed and checks their fingerprint before using saved progress. If the generator changes, use POST /api/assign in [local API docs](http://127.0.0.1:8765/docs) to start fresh.
+SQLite stores the current assignment, including every submitted answer, in the ignored file `private/classroom.sqlite3`. Each action reads and updates the lesson in one transaction. On restart the app rebuilds exercises from the seed and checks their fingerprint before using saved progress. If the generator changes, use POST /api/assign in [local API docs](http://127.0.0.1:8765/docs) to start fresh.
 
-Repeat the one-minute lesson, stop the server and start it again. A01 should still have one solved question. Assign the same set again. The new attempt starts at zero and Previous sets shows the earlier class total. Only the five most recent previous sets retain summaries. These include creation time, configuration, set number, solved count and attempts. You cannot reopen individual work from a previous set.
+Repeat the one-minute lesson, stop the server and start it again. A01 should still have one solved question. Assign the same set again. The new attempt starts at zero and Previous sets shows the earlier class total. Only the five most recent previous sets retain summaries. These include creation time, configuration, set number, solved count and attempts. Assigning a new set deletes the individual answers from the previous one.
 
 To reset all demo data, stop the server and move the database outside the repository. Keep it private. The next visit creates a fresh database.
 
 ### Save a class report
 
-Choose **Export CSV** in Class progress before assigning a new set. The file contains one row for each fictional learner, including those with no attempts. It records topic, seed, assignment ID, question count, solved and independent counts, attempts and the number of questions with a hint. It excludes answers, feedback and keys. The export reads the active assignment at download time. Each new set has a different ID even if its seed is unchanged.
+Choose **Export CSV** in Class progress before assigning a new set. The file contains one row for each fictional learner, including those with no attempts. It records topic, seed, assignment ID, question count, solved and independent counts, attempts, the number of questions with a hint or a question about a step, and the number with a worked solution. It excludes answers, feedback and keys. The export reads the active assignment at download time. Each new set has a different ID even if its seed is unchanged.
 
 ### Keyboard practice
 
-Open Student preview and use the arrow keys to select a learner. Tab to an answer, a hint or a checkpoint. Press Enter to submit. Focus returns to the checkpoint after a step, to the answer after a hint or submission, and to the completion heading after the final answer.
+Open Student preview and use the arrow keys to select a learner. Tab to an answer, a hint or a checkpoint. Press Enter to submit. Focus returns to the checkpoint after a step, to the answer after a hint or submission, to the heading of a worked solution, and to the completion heading after the final answer.
 
 Chromium exercises keyboard navigation and checks status regions and focus. Manual screen reader verification is still pending. With a screen reader, listen for the hint, retry feedback and completion heading, and check for missing or repeated announcements.
 
@@ -92,7 +113,7 @@ Chromium exercises keyboard navigation and checks status regions and focus. Manu
 | Fraction addition and subtraction | Least common denominator and both scaled numerators |
 | Fraction multiplication and division | Numerator and denominator before reduction |
 
-Checks are independent. A correct value verifies that quantity only. A learner may use another method and submit the final answer directly. The teacher sees recent feedback. Invalid notation does not count as assistance.
+Checks are independent. A correct value verifies that quantity only. A learner may use another method and submit the final answer directly. The teacher sees each checked value. Invalid notation does not count as assistance.
 
 **Scope.** This is a single-computer demonstration with no login. All tabs share the same local lesson, including access to teacher keys. Use fictional data only. Keep one worker bound to localhost. Restarting resumes the active set. No model calls are made. [API reference while running](http://127.0.0.1:8765/docs)
 
