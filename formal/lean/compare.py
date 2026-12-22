@@ -10,12 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from classroom import grade
 from practice import build
 
-LABELS = {
-    "Correct": "correct",
-    "That root works. Is there another distinct root?": "missing",
-    "You entered the same value twice. Enter each distinct root once.": "duplicate",
-    "Check your calculation and try again.": "wrong",
-}
+STATUSES = {"correct", "missing", "duplicate", "wrong"}
 
 
 def cases():
@@ -33,7 +28,7 @@ def cases():
             for token in raw.split(";"):
                 value = Fraction(token.replace(",", "."))
                 fields.extend([value.numerator, value.denominator])
-            yield " ".join(map(str, fields)), LABELS[grade(item, [raw])], raw
+            yield " ".join(map(str, fields)), grade(item, [raw]).status, raw
 
 
 def main():
@@ -48,7 +43,7 @@ def main():
         if actual != expected:
             raise RuntimeError(f"{row} ({raw}): Python {expected}, Lean {actual}")
         counts[actual] += 1
-    if set(counts) != set(LABELS.values()):
+    if set(counts) != STATUSES:
         raise RuntimeError(f"Incomplete coverage: {counts}")
     print(f"{len(rows)} comparisons, {len(set(r[0] for r in rows))} distinct vectors, "
           f"0 mismatches. {dict(counts)}")

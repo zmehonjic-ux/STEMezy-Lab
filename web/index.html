@@ -18,9 +18,12 @@
 <button>Assign new set</button></form>
 <p class="muted">The seed reproduces a set. A new set starts at zero and saves a class summary.</p>
 <article><div class="head"><h2>Class progress</h2><div><a href="/api/progress.csv">Export CSV</a> &nbsp; <a href="/sheet/student">Student sheet ↓</a> &nbsp; <a href="/sheet/teacher">Worked key ↓</a></div></div>
-<div class="scroll"><table><thead><tr><th>Learner</th><th>Solved</th><th>Independent</th><th>Attempts</th><th>Hints¹</th><th>Next step</th></tr></thead><tbody id="rows"></tbody></table></div>
-<p class="muted">¹ Questions with a hint. Independent means correct on the first try without hints or step checks.</p></article>
-<article><div class="head"><h2 id="history"></h2><button id="preview">Practise as learner →</button></div><div id="events"></div></article>
+<div class="scroll"><table><thead><tr><th>Learner</th><th>Solved</th><th>Independent</th><th>Attempts</th><th>Hints¹</th><th>Solutions shown</th><th>Next step</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="muted">¹ Questions with a hint or a question about a specific step. Independent means correct on the first try without hints or step checks.</p></article>
+<article><div class="head"><h2 id="history"></h2><button id="preview">Practise as learner →</button></div>
+<p class="muted" id="noEntries">No answers yet. Start a practice session.</p>
+<div id="answers"><div class="scroll"><table class="entries"><thead><tr><th>Question</th><th>Entry</th><th>Result</th><th>Possible cause to check</th></tr></thead><tbody id="entries"></tbody></table></div>
+<p class="muted">Newest first. A possible cause is a hypothesis. Ask the learner to show the step.</p></div></article>
 <article><h2>Quadratic readiness</h2>
 <p>Check prerequisites before reviewing. Select a learner above.</p>
 <a id="diagnostic" href="/readiness">Start or resume check</a> · <a id="report" href="/readiness?report=1">Teacher report</a></article>
@@ -35,6 +38,11 @@
 <article id="card">
 <h2 id="question" tabindex="-1"></h2>
 <div id="expression"></div>
+<div id="worked" hidden>
+<h3 id="workedTitle" tabindex="-1">Worked solution</h3>
+<ol id="workedSteps"></ol>
+<p class="muted" id="workedNote"></p>
+<div class="actions"><button type="button" id="next"></button></div></div>
 <form id="answer">
 <div id="fields"></div>
 <div id="keys" role="group" aria-label="Math input">
@@ -46,7 +54,7 @@
 <button type="button" data-key="back" aria-label="Delete previous character">⌫</button>
 </div>
 <div id="previewMath" aria-label="Answer preview"></div>
-<div class="actions"><button>Check answer</button><button type="button" id="hint" class="secondary">Get a hint</button></div></form>
+<div class="actions"><button>Check answer</button><button type="button" id="hint" class="secondary">Get a hint</button><button type="button" id="solution" class="secondary" hidden>Open a worked solution</button></div></form>
 <p id="help" role="status"></p>
 <div id="stepsArea">
 <h3>Check your working</h3>

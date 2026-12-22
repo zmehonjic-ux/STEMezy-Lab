@@ -1,6 +1,6 @@
 # STEMezy teaching principles
 
-Apply these design decisions to every new topic. The examples below illustrate the intended behavior. They do not describe features already shipped.
+Apply these design decisions to every new topic. The examples below illustrate the intended behavior. The [README](../README.md) states which parts already work.
 
 ## Diagnose before reviewing
 

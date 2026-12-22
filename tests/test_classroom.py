@@ -1,6 +1,9 @@
 """End-to-end HTTP checks for the optional classroom."""
 import csv
+import json
+import sqlite3
 import unittest
+from contextlib import closing
 from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -10,7 +13,7 @@ from importlib.util import find_spec
 WEB = all(find_spec(name) for name in ("fastapi", "httpx", "math_gen", "fraction_gen"))
 if WEB:
     from fastapi.testclient import TestClient
-    from classroom import app, grade
+    from classroom import app, exercise, grade
     from practice import build
 
 
@@ -87,11 +90,8 @@ class ClassroomTests(unittest.TestCase):
         self.assertEqual(self.check_session(["0,5"])["reminders"], [])
 
     def test_readiness_legacy_followups_retain_positions(self):
-        import sqlite3
-        import json
         old = ["-11", *self.ready[1:10], "0;5", "-7", "3"]
         self.check_session([])
-        from contextlib import closing
         with closing(sqlite3.connect(self.db)) as db, db:
             db.execute("UPDATE readiness_v1 SET revision='old', answers=? WHERE learner=0",
                        (json.dumps(old),))
@@ -117,11 +117,126 @@ class ClassroomTests(unittest.TestCase):
         self.assertNotEqual(state["revision"], reset["revision"])
         self.assertEqual(self.client.post(path, json=payload).status_code, 409)
 
-    def send(self, *values, kind="check", learner=0, index=0):
+    def send(self, *values, kind="check", learner=0, index=0, version=0):
         return self.client.post("/api/action", json={
             "revision": self.initial["revision"], "learner": learner,
-            "index": index, "kind": kind, "values": values,
+            "index": index, "version": version, "kind": kind, "values": values,
         })
+
+    def assign(self, **config):
+        self.initial = self.client.post("/api/assign", json=config).json()
+
+    def test_targeted_questions(self):
+        # Three mistakes on 2x² + 9x − 18 = 0 get three questions, not one message.
+        for entry, question, note in [("6; -3/2", "What is −b?", "Reversed signs"),
+                                      ("-12; 3", "What is 2a here?", "dividing by 2"),
+                                      ("-6; 1", "Which one gives 0?", "One value is a root")]:
+            data = self.send(entry).json()
+            self.assertEqual(data["status"], "wrong")
+            self.assertIn(question, data["message"])
+            self.assertIsNone(data["task"]["hint"])
+            self.assertEqual(data["entries"][-1]["value"], entry)
+            self.assertIn(note, data["entries"][-1]["note"])
+            self.assertIn("2x² + 9x - 18", data["entries"][-1]["prompt"])
+        self.assertEqual(data["rows"][0]["hints"], 1)
+        # An unexplained answer asks for substitution. The second one opens the topic hint.
+        first = self.send("1; 2", learner=1).json()
+        self.assertIn("Substitute each value", first["message"])
+        self.assertIsNone(first["task"]["hint"])
+        self.assertTrue(self.send("1; 2", learner=1).json()["task"]["hint"])
+
+    def test_discriminant_question(self):
+        # (81 − 4) · 2 · (−18) subtracts before multiplying.
+        data = self.send("-2772", kind="discriminant").json()
+        self.assertIn("which operation", data["message"])
+        self.assertEqual(data["entries"][0]["value"], "Discriminant: -2772")
+        self.assertIn("instead of 225", data["entries"][0]["note"])
+        self.assertIn("Recheck", self.send("7", kind="discriminant").json()["message"])
+
+    def test_every_answer_is_kept(self):
+        for i in range(15):
+            self.send(f"{i + 20}; 90")
+        self.send("x=3")
+        entries = self.client.get("/api/lesson").json()["entries"]
+        self.assertEqual([e["value"] for e in entries], [f"{i + 20}; 90" for i in range(15)])
+        self.assertEqual(self.client.get("/api/lesson?learner=1").json()["entries"], [])
+        self.client.post("/api/assign", json={})
+        with closing(sqlite3.connect(self.db)) as db:
+            old = db.execute("SELECT progress FROM lessons ORDER BY id LIMIT 1").fetchone()
+        self.assertEqual(old, (None,))
+
+    def test_repeated_slip_sets_next_step(self):
+        self.assign(topic="quadratic", count=3, seed=4)
+        self.assertEqual(self.send("6; -3/2").json()["rows"][0]["advice"], "In progress")
+        self.send("-6; 3/2")
+        data = self.send("7; 7/3", index=1).json()  # 3x² + 28x + 49 = 0
+        self.assertEqual(data["rows"][0]["advice"], "Check the sign of −b")
+        self.send("-7; -7/3", index=1)
+        data = self.send("7; 8", index=2).json()
+        self.assertEqual(data["rows"][0]["advice"], "Check the sign of −b")
+
+    def test_worked_solution_then_similar_question(self):
+        for _ in range(2):
+            self.assertFalse(self.send("1; 2").json()["task"]["solution"])
+        self.assertEqual(self.send(kind="solution").status_code, 409)
+        third = self.send("1; 2").json()
+        self.assertTrue(third["task"]["solution"])
+        self.assertIn("worked solution", third["message"])
+        shown = self.send(kind="solution").json()
+        self.assertIsNone(shown["task"])
+        self.assertTrue(shown["worked"]["similar"])
+        self.assertIn("225", " ".join(shown["worked"]["steps"]))
+        self.assertEqual(self.send("-6; 3/2").status_code, 409)
+        with TestClient(app) as other:  # the solution stays open after a restart
+            self.assertEqual(other.get("/api/lesson").json()["worked"], shown["worked"])
+        fresh = self.send(kind="next").json()
+        self.assertNotEqual(fresh["task"]["prompt"], self.initial["task"]["prompt"])
+        self.assertIn("²", fresh["task"]["prompt"])
+        self.assertFalse(fresh["task"]["solution"])
+        self.assertEqual(self.send("-6; 3/2").status_code, 409)  # stale question
+        roots = exercise("algebra", 3, 4, 0, 1).expected
+        data = self.send("; ".join(map(str, roots)), version=1).json()
+        row = data["rows"][0]
+        self.assertEqual((row["question"], row["solved"], row["first"], row["worked"]), (1, 1, 0, 1))
+        self.assertEqual(row["advice"], "Targeted support")
+        self.assertIn("system", data["task"]["prompt"])
+
+    def test_learner_can_always_finish(self):
+        self.assign(topic="quadratic", count=1, seed=4)
+        for version in (0, 1):
+            for _ in range(3):
+                self.send("1; 2", version=version)
+            self.assertEqual(self.send(kind="solution", version=version).json()["worked"]["similar"],
+                             version == 0)
+            data = self.send(kind="next", version=version).json()
+        self.assertIsNone(data["task"])
+        row = data["rows"][0]
+        self.assertEqual((row["question"], row["solved"], row["attempts"], row["worked"]), (1, 0, 6, 1))
+        self.assertEqual(row["advice"], "Targeted support")
+
+    def test_similar_question_keeps_the_kind(self):
+        for topic, seed in [("quadratic", 14), ("mul-div", 1), ("add-sub", 2), ("sequence", 3)]:
+            with self.subTest(topic=topic):
+                first, second = (exercise(topic, 1, seed, 0, version) for version in (0, 1))
+                self.assertEqual(first.kind, second.kind)
+                self.assertNotEqual(first.prompt, second.prompt)
+        self.assertEqual(len(exercise("quadratic", 1, 14, 0, 1).expected), 1)
+
+    def test_progress_saved_by_an_older_version(self):
+        old = [dict(solved=1, first=0, attempts=3, hints=[0, 1], retries=1, steps=1,
+                    results={"0": dict(value="7", passed=True, message="Determinant verified.")},
+                    log=["1 · That root works. Is there another distinct root?", "1 · Correct"])]
+        old += [dict(solved=0, first=0, attempts=0, hints=[], retries=0, steps=0, results={}, log=[])]*2
+        with closing(sqlite3.connect(self.db)) as db, db:
+            db.execute("UPDATE lessons SET progress=? WHERE progress IS NOT NULL", (json.dumps(old),))
+        state = self.client.get("/api/lesson").json()
+        self.assertIn("system", state["task"]["prompt"])
+        self.assertTrue(state["task"]["hint"])
+        self.assertTrue(state["task"]["checks"][0]["result"]["passed"])
+        self.assertEqual([e["note"] for e in state["entries"]],
+                         ["That root works. Is there another distinct root?", "Correct"])
+        row = self.send("7", "-4", index=1).json()["rows"][0]
+        self.assertEqual((row["question"], row["solved"], row["attempts"]), (2, 2, 4))
 
     def test_reopen(self):
         self.send("225", kind="discriminant")
@@ -164,12 +279,12 @@ class ClassroomTests(unittest.TestCase):
         self.assertIn(self.initial["revision"], response.headers["content-disposition"])
         rows = list(csv.reader(StringIO(response.text)))
         self.assertEqual(rows[0], ["learner", "topic", "seed", "assignment_id", "questions",
-                                   "solved", "independent", "attempts", "hints"])
+                                   "solved", "independent", "attempts", "hints", "worked_solutions"])
         common = ["algebra", "4", self.initial["revision"], "3"]
         self.assertEqual(rows[1:], [
-            ["A01", *common, "1", "0", "2", "0"],
-            ["A02", *common, "0", "0", "0", "1"],
-            ["A03", *common, "1", "1", "1", "0"],
+            ["A01", *common, "1", "0", "2", "0", "0"],
+            ["A02", *common, "0", "0", "0", "1", "0"],
+            ["A03", *common, "1", "1", "1", "0", "0"],
         ])
         new = self.client.post("/api/assign", json={}).json()
         self.assertNotEqual(new["revision"], self.initial["revision"])
@@ -251,9 +366,9 @@ class ClassroomTests(unittest.TestCase):
 
     def test_fractions(self):
         items = build("fractions", 4, 42)
-        self.assertIn("lowest", grade(items[0], ["6/78"]))
+        self.assertIn("lowest", grade(items[0], ["6/78"]).message)
         for item, answer in zip(items, ["1/13", "2 1/6", "13/18", "2.7"]):
-            self.assertEqual(grade(item, [answer]), "Correct")
+            self.assertEqual(grade(item, [answer]).status, "correct")
 
 
     def step(self, slot, value):
