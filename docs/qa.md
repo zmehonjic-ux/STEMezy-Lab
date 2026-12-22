@@ -27,7 +27,7 @@ Do not use these examples in the unseen sample. They say nothing about model per
 The table records the review of 15 December 2026. Two findings have moved since then.
 
 - **F-15.** CI runs on every push and pull request. The repository now uses the MIT licence, like both exercise generators. Version metadata is still missing.
-- **F-16.** Still open. Reasoning in QD-004, and correctness and instructions in QD-005, wait for the teacher's decision. All eight ratings still need the teacher's sign-off.
+- **F-16.** Closed. The teacher approved all eight ratings on 22 December 2026 without changes, including the disputed scores for reasoning in QD-004 and for correctness and instructions in QD-005. The three draft anchors in `data/proposed_anchors.json` are still proposals.
 
 ## Handwritten intake
 
