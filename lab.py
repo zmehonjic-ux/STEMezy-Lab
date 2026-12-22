@@ -2,7 +2,7 @@
 import argparse
 import json
 from pathlib import Path
-from quadratics import check, solve
+from quadratics import check, equation, solve
 
 DIMENSIONS = ("correctness", "reasoning", "instruction_following",
               "teaching_quality", "diagnostic_accuracy")
@@ -30,16 +30,6 @@ def score(scores, hard=False):
               and min(active) >= 1 and total >= minimum)
     outcome = "FAIL" if not passed else "EXCELLENT" if total == maximum else "ACCEPTABLE"
     return dict(total=total, maximum=maximum, minimum=minimum, overall=outcome)
-
-
-def equation(coeff):
-    terms = []
-    for n, suffix in zip(coeff, ("x²", "x", "")):
-        if not n:
-            continue
-        sign = (" − " if n < 0 else " + ") if terms else ("−" if n < 0 else "")
-        terms.append(sign + ("" if suffix and abs(n) == 1 else str(abs(n))) + suffix)
-    return "".join(terms) + " = 0"
 
 
 def validate(row):

@@ -2,7 +2,7 @@
 
 A match is a hypothesis for the teacher. The learner gets a question, not a cause.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from fractions import Fraction
 from math import isqrt
 
@@ -20,6 +20,7 @@ SLIPS = {
     "one-missing": ("", "Practise finding both roots"),
 }
 SUBSTITUTE = "Substitute each value into the equation. Does it give 0?"
+FACTORS = "Set each factor equal to 0. What does each one give?"  # reversed sign when c = 0
 
 
 @dataclass(frozen=True)
@@ -89,6 +90,8 @@ def explain_roots(coefficients, values, expected):
             note += " Fits taking only one square root."
         return Finding(("one-missing",), "", note)
     found = match(root_slips(a, b, c), values)
+    if c == 0 and found and found.causes == ("sign-b",):
+        return replace(found, question=FACTORS)
     if found is None and len(values) == 2 and len(values & expected) == 1:
         return Finding(("one-wrong",), SLIPS["one-wrong"][0], "One value is a root. The other is not.")
     return found

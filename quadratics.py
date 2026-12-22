@@ -6,6 +6,17 @@ import sympy as sp
 X = sp.Symbol("x")
 
 
+def equation(coeff):
+    """Write ax² + bx + c = 0 without zero terms and coefficients of 1."""
+    terms = []
+    for n, suffix in zip(coeff, ("x²", "x", "")):
+        if not n:
+            continue
+        sign = (" − " if n < 0 else " + ") if terms else ("−" if n < 0 else "")
+        terms.append(sign + ("" if suffix and abs(n) == 1 else str(abs(n))) + suffix)
+    return "".join(terms) + " = 0"
+
+
 def solve(coefficients, domain):
     if domain not in ("real", "complex") or len(coefficients) != 3:
         raise ValueError("Expected three coefficients and real or complex domain")

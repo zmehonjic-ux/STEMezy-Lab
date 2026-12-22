@@ -13,7 +13,8 @@ from importlib.util import find_spec
 WEB = all(find_spec(name) for name in ("fastapi", "httpx", "math_gen", "fraction_gen"))
 if WEB:
     from fastapi.testclient import TestClient
-    from classroom import app, exercise, grade
+    from classroom import app, exercise
+    from lesson import grade
     from practice import build
 
 
