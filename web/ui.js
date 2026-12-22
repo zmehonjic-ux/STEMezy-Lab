@@ -14,7 +14,7 @@ function mode(student) {
   $('desk').hidden = student;
   $('practice').hidden = !student;
   $('title').textContent = student ? 'Your practice' : 'Class practice';
-  $('notice').textContent = '';
+  $('notice').textContent = $('feedback').textContent = '';
 }
 function draw(reset) {
   const {rows, learner, config, task, worked, entries} = state;
@@ -88,7 +88,8 @@ async function request(path, body) {
   let focus = previous;
   const controls = document.querySelectorAll('button,input,select');
   controls.forEach(c=>c.disabled=true);
-  const status = $('notice');
+  // Next to the answer, so that a learner on a small screen sees it.
+  const status = $('practice').hidden ? $('notice') : $('feedback');
   try {
     const response = await fetch('/api/'+path, body ? {
       method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)
@@ -120,6 +121,7 @@ async function request(path, body) {
     busy=false;
     if (document.activeElement === document.body || document.activeElement === previous)
       focus?.focus();
+    if (status.textContent) status.scrollIntoView({block: 'nearest'});
   }
 }
 const select = i => request('lesson?learner='+i);

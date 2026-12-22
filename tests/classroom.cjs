@@ -12,6 +12,10 @@ async function run() {
     const el = id => page.locator('#' + id);
     const waitText = (id, hasText) => el(id).filter({ hasText }).waitFor();
     const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+    const onScreen = id => el(id).evaluate(node => {
+      const {top, bottom} = node.getBoundingClientRect();
+      return top >= 0 && bottom <= innerHeight;
+    });
 
     await page.goto('http://127.0.0.1:8765/');
     await el('preview').waitFor();
@@ -21,10 +25,10 @@ async function run() {
     await el('preview').click();
     await el('disc').fill('225');
     await el('checks').locator('button').first().click();
-    await waitText('notice', 'Discriminant verified');
+    await waitText('feedback', 'Discriminant verified');
     await el('fields').locator('input').fill('-6');
     await el('answer').getByRole('button', {name: 'Check answer'}).click();
-    await waitText('notice', 'That root works');
+    await waitText('feedback', 'That root works');
 
     await page.setViewportSize({ width: 390, height: 844 });
     assert(await fits());
@@ -82,7 +86,7 @@ async function run() {
     await tabTo(el('disc'));
     await page.keyboard.type('225');
     await press('Enter');
-    await waitText('notice', 'Discriminant verified');
+    await waitText('feedback', 'Discriminant verified');
     assert(await focused(el('disc')));
     await tabTo(el('hint'));
     await press('Enter');
@@ -92,8 +96,8 @@ async function run() {
     assert(await focused(answer));
     await page.keyboard.type('-6');
     await press('Enter');
-    await waitText('notice', 'That root works');
-    assert.equal(await el('notice').getAttribute('role'), 'status');
+    await waitText('feedback', 'That root works');
+    assert.equal(await el('feedback').getAttribute('role'), 'status');
     assert(await focused(answer));
     await press('End');
     await page.keyboard.type(';3/2');
@@ -115,10 +119,20 @@ async function run() {
       assert(await el('solution').isHidden());
       await answer.fill(entry);
       await press('Enter');
-      await waitText('notice', question);
-      assert.equal(await el('notice').getAttribute('class'), 'retry');
+      await waitText('feedback', question);
+      assert.equal(await el('feedback').getAttribute('class'), 'retry');
       assert(await focused(answer));
     }
+    // The question about the mistake must be visible on a phone, with or without its keyboard, and on a small laptop.
+    for (const [width, height] of [[360, 660], [360, 370], [390, 664], [1366, 650]]) {
+      await page.setViewportSize({width, height});
+      await answer.fill('6; -3/2');
+      await el('answer').getByRole('button', {name: 'Check answer'}).click();
+      await waitText('feedback', 'What is −b?');
+      await page.waitForFunction(() => !document.activeElement.disabled && document.activeElement !== document.body);
+      assert(await onScreen('feedback'), `Feedback is off screen at ${width}×${height}`);
+    }
+    await page.setViewportSize({width: 390, height: 844});
     const equation = await el('expression').innerText();
     await tabTo(el('solution'));
     await press('Enter');
@@ -132,7 +146,7 @@ async function run() {
     assert.notEqual(await el('expression').innerText(), equation);
     await el('teacher').click();
     const entries = el('entries').locator('tr');
-    assert.equal(await entries.count(), 4);
+    assert.equal(await entries.count(), 8);
     assert.match(await entries.last().innerText(), /6; -3\/2[^]*Reversed signs/);
     assert.equal(await rows.first().locator('td').last().innerText(), 'Targeted support');
     await page.setViewportSize({width: 390, height: 820});
