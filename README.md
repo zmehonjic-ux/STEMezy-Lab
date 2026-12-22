@@ -163,7 +163,7 @@ For a future evaluation, the revised instruction asks for a testable hypothesis.
 
 The [Python checker](quadratics.py) verifies complete solution sets for supported equations. A teacher judges the reasoning, instructional fit and quality of the feedback. The examples below illustrate why both checks matter.
 
-For $x^2-4x+13=0$, the discriminant is $-36$. The solution set over the reals is empty. Over the complex numbers it is $\{2-3i,2+3i\}$. The [checker](quadratics.py) compares complete sets, so a single valid root still fails the completeness check.
+For $x^2-4x+13=0$, the discriminant is $-36$. The solution set over the reals is empty. Over the complex numbers it is $`\{2-3i,2+3i\}`$. The [checker](quadratics.py) compares complete sets, so a single valid root still fails the completeness check.
 
 ### A correct answer with invalid reasoning
 
@@ -183,7 +183,7 @@ python lab.py
 python -m unittest discover -s tests
 ```
 
-The audit rejects inconsistent scores, incomplete reference sets, duplicate IDs and invalid fields. It verifies the rendered prompt against its equation template, coefficients and explicit domain. Free prose, the template itself and the original handwriting still require human checks. [Calibration records](data/calibration.json) are visible examples. Seven are expected to fail and one is excellent. This distribution says nothing about model performance.
+The audit rejects inconsistent scores, incomplete reference sets, duplicate IDs and invalid fields. It verifies the rendered prompt against its equation template, coefficients and explicit domain. Free prose, the template itself and the original handwriting still require human checks. [Calibration records](data/calibration.json) are visible examples. Seven are expected to fail and one is excellent. This distribution says nothing about model performance. Three [draft anchors](data/proposed_anchors.json), one of them acceptable, can be audited with `python lab.py data/proposed_anchors.json`.
 
 ### Input format and domains
 
@@ -210,3 +210,5 @@ Use a UTF-8 shell. Give each reviewer a separate copy of the blank packet and th
 ## Scope and provenance
 
 The teacher defined the project, diagnostic criterion and scoring thresholds. Codex and Claude contributed synthetic calibration material and review. Codex implemented the tools. No student records, commercial platform tasks or credentials are included. Classroom deployment, model calls, symbolic parameter classification and raw pilot records remain outside this release.
+
+The [QA notes](docs/qa.md) list the review findings, open questions and steps for handwritten work. The calibration ratings have no teacher sign-off yet. The code is available under the [MIT licence](LICENSE).

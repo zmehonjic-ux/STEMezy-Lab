@@ -29,6 +29,11 @@ class QA(unittest.TestCase):
             with self.assertRaises(ValueError):
                 list(audit([{**r, **patch}]))
 
+    def test_draft_anchors(self):
+        rows = json.loads(DATA.with_name("proposed_anchors.json").read_text(encoding="utf8"))
+        self.assertEqual([result["overall"] for _, result in audit(rows)],
+                         ["ACCEPTABLE", "EXCELLENT", "EXCELLENT"])
+
     def test_review(self):
         rows = packet(self.rows)
         self.assertNotEqual([r["id"] for r in rows], [r["id"] for r in self.rows])

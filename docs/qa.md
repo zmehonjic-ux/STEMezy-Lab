@@ -20,4 +20,17 @@ The baseline tree matches v0.1.0 (70584a5). The external suite reproduced 53 of 
 | F-15 | Deferred | Decide licensing before publication. CI and version metadata pending. |
 | F-16 | Owner review | QD-004 reasoning and QD-005 correctness and instructions remain disputed. Original proposed scores retained. |
 
-Keep the branch private. Do not use these examples in the unseen sample or publish performance claims.
+Do not use these examples in the unseen sample. They say nothing about model performance.
+
+## Status after the merge into main
+
+The table records the review of 15 December 2026. Two findings have moved since then.
+
+- **F-15.** CI runs on every push and pull request. The repository now uses the MIT licence, like both exercise generators. Version metadata is still missing.
+- **F-16.** Still open. Reasoning in QD-004, and correctness and instructions in QD-005, wait for the teacher's decision. All eight ratings still need the teacher's sign-off.
+
+## Handwritten intake
+
+Keep originals in `private/` and use fictional learner work. Transcribe the original task before translating it. Mark ambiguous signs, exponents, denominators, parameters or domains for teacher confirmation. Do not infer a domain from the language or country. Verify the transcription separately before rendering the English prompt with `{equation}` and `{domain}`. Use the template only for supported equations. Store general parameter problems for manual review.
+
+Keep the calibration data separate from the unseen tasks. Rating a task one has authored is not fully blind.
