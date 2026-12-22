@@ -33,7 +33,42 @@ jobs:
           npm install --no-save --no-package-lock playwright@1.56.1
           npx playwright install chromium
           python -m uvicorn classroom:app --host 127.0.0.1 --port 8765 &
-          server=$!
-          trap 'kill "$server"' EXIT
-          curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8765/ > /dev/null
+          classroom=$!
+          python trial.py --no-browser --port 8766 &
+          trial=$!
+          trap 'kill "$classroom" "$trial"' EXIT
+          for port in 8765 8766; do
+            curl --retry 10 --retry-connrefused --retry-delay 1 -fsS "http://127.0.0.1:$port/" > /dev/null
+          done
           node tests/classroom.cjs
+          node tests/trial.cjs
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Start a class trial with the file a teacher double-clicks
+        shell: pwsh
+        run: |
+          # A folder name with a space and a letter outside ASCII, as on many home computers.
+          Copy-Item . "$env:RUNNER_TEMP/Moja učionica" -Recurse
+          Set-Location "$env:RUNNER_TEMP/Moja učionica"
+          Start-Process cmd -ArgumentList '/c start-trial.bat --no-browser' -NoNewWindow
+          python tests/trial_class.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          .venv/Scripts/python --version
+      - name: Start it again without a package index, as in a classroom without the internet
+        shell: pwsh
+        env:
+          PIP_INDEX_URL: http://127.0.0.1:9/
+        run: |
+          Set-Location "$env:RUNNER_TEMP/Moja učionica"
+          Get-Process python -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Process cmd -ArgumentList '/c start-trial.bat --no-browser' -NoNewWindow
+          python tests/trial_class.py
+          exit $LASTEXITCODE

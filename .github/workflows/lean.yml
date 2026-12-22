@@ -27,6 +27,6 @@ jobs:
       - name: Check proofs and examples
         working-directory: formal/lean
         run: lake build
-      - name: Compare Lean feedback with classroom.grade
+      - name: Compare Lean feedback with lesson.grade
         working-directory: formal/lean
         run: python compare.py
