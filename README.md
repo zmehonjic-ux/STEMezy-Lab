@@ -12,7 +12,7 @@ In a blind review of 60 AI tutoring replies, **all 60 earned full marks for math
 
 The [local classroom](#run-the-local-classroom) with fictional learners.
 
-[Read a scored example and compare two tutor replies](docs/tutor-review.md) · [Review the rubric](docs/rubric.md) · [Vision and roadmap](#vision--development-roadmap) · [Run the checks](#run-the-checks)
+[Read a scored example and compare two tutor replies](docs/tutor-review.md) · [Review the rubric](docs/rubric.md) · [Run a class trial](#run-a-class-trial) · [Vision and roadmap](#vision--development-roadmap) · [Run the checks](#run-the-checks)
 
 **[Lean 4 and Mathlib](formal/lean/README.md)** · 13 theorems connect quadratic equations to classroom feedback. The model distinguishes a missing root from a duplicate and checks whether an answer contains every solution.
 
@@ -20,7 +20,7 @@ The [local classroom](#run-the-local-classroom) with fictional learners.
 
 STEMezy aims to help teachers decide what each learner should practise next. The goal is for students to recognise a mistake, correct it and apply the same idea independently in a new problem.
 
-**Available today.** The [local classroom](#run-the-local-classroom) generates practice across seven algebra and fraction topics, checks answers and intermediate steps, and offers rule-based hints. On quadratic equations it [links common wrong answers to a possible slip](#wrong-answers-that-point-to-a-slip), asks the learner about that step and shows the teacher both. Teachers can review every answer, independent solutions and hint use, then export a CSV report. The [AI tutor evaluation](docs/tutor-review.md) is a separate teacher-led study. The classroom makes no live AI calls.
+**Available today.** The [local classroom](#run-the-local-classroom) generates practice across seven algebra and fraction topics, checks answers and intermediate steps, and offers rule-based hints. On quadratic equations it [links common wrong answers to a possible slip](#wrong-answers-that-point-to-a-slip), asks the learner about that step and shows the teacher both. Teachers can review every answer, independent solutions and hint use, then export a CSV report. A [class trial](#run-a-class-trial) brings quadratic equations to the learners’ own phones in Bosnian, Serbian or English. The [AI tutor evaluation](docs/tutor-review.md) is a separate teacher-led study. The classroom makes no live AI calls.
 
 ### Quadratic readiness check
 
@@ -82,7 +82,7 @@ The web preview uses English prompts and rule-based feedback. Enter numbers, exa
 | One value wrong | `-6; 1` | One of your values is a root. Substitute each value into the equation. Which one gives 0? |
 | One root missing | `-6` | That root works. Is there another distinct root? |
 
-A match is a hypothesis. The teacher sees it next to the answer. The learner sees only the question. If two slips would give the same answer, the learner is asked to substitute and the teacher sees both. The same slip on two questions sets the teacher’s next step. Any other wrong answer gets a request to substitute the values.
+A match is a hypothesis. The teacher sees it next to the answer. The learner sees only the question. If two slips would give the same answer, the learner is asked to substitute and the teacher sees both. The same slip on two questions sets the teacher’s next step. Any other wrong answer gets a request to substitute the values. When $c = 0$, reversed signs usually come from the factors, so the question is “Set each factor equal to 0. What does each one give?”
 
 The thresholds are provisional. The questions have not been scored with the [rubric](docs/rubric.md) yet.
 
@@ -120,6 +120,43 @@ Checks are independent. A correct value verifies that quantity only. A learner m
 **Scope.** This is a single-computer demonstration with no login. All tabs share the same local lesson, including access to teacher keys. Use fictional data only. Keep one worker bound to localhost. Restarting resumes the active set. No model calls are made. [API reference while running](http://127.0.0.1:8765/docs)
 
 Run `python -m unittest discover -s tests` after installation. CI also exercises the browser flow in Chromium at desktop and mobile widths.
+
+## Run a class trial
+
+Learners solve quadratic equations on their own phones. The teacher follows on the computer that runs the app. The phones need the same network as that computer. They do not need the internet.
+
+| Phone | Teacher |
+|---|---|
+| <img src="docs/images/trial-phone.png" width="250" alt="Phone view. The answers 2 and −6 to x² − 4x − 12 = 0 lead to the question What is b in this equation? What is −b? A number pad fills the lower half."> | <img src="docs/images/trial-desk.png" width="620" alt="Teacher view. Ten fictional learners by code, with solved and independent answers, attempts, hints and a next step."> |
+
+1. On Windows, double-click `start-trial.bat`. The first start installs the packages. Elsewhere install `requirements-trial.txt` and run `python trial.py`. If Windows asks about the network, allow access on private and public networks.
+2. On the teacher’s page choose the number of codes, the number of equations and the language for learners. Print the slips. Each slip has a four-digit code and a QR code.
+3. Let every learner or pair draw a slip and scan it. The progress table updates by itself and marks anyone without an entry for three minutes.
+4. Close the trial and export every answer with its time as a CSV file.
+
+Everyone gets the same kinds of equations in the same order, but with other numbers. Neighbours cannot copy, and results stay comparable.
+
+| Question | Kind | Example |
+|---:|---|---|
+| 1 | No linear term | $x^2 - 9 = 0$ |
+| 2 | No constant term | $x^2 + 4x = 0$ |
+| 3 | Two positive roots | $x^2 - 5x + 6 = 0$ |
+| 4 | Roots of opposite signs | $x^2 + 2x - 8 = 0$ |
+| 5 | Two negative roots | $x^2 + 7x + 10 = 0$ |
+| 6 | One double root | $x^2 - 6x + 9 = 0$ |
+| 7 and 8 | Leading coefficient 2 or 3, with a fractional root | $2x^2 - 5x + 2 = 0$ |
+
+A trial uses the first five unless the teacher changes the number. The first two have their own hints and worked solutions, without the formula.
+
+**What it measures.** A wrong answer leads to a question about the likely slip. If no slip fits, the learner is told to substitute. For both kinds of message the teacher’s page counts how often the next answer was right without other help. Ten learners give a first impression, not evidence.
+
+**Privacy.** The app asks for no name, account or contact. A random code stands for a learner. Answers stay in `private/trial.sqlite3` on the teacher’s computer, outside Git, until the teacher deletes the trial. Keep no list of who drew which code, because it would turn the answers into personal data.
+
+**Access.** A code opens only its own work. The teacher’s page opens on the computer that runs the app, and on another device after a PIN. The connection is plain HTTP. Use a network you trust and do not put the app on the internet.
+
+**Limits.** All equations have rational roots. Equations without real roots are not included yet. A router is the safest network for a class. The mobile hotspot of Windows needs a connection to share and accepts eight devices by default. The trial stops while the computer sleeps. The questions have not been scored with the [rubric](docs/rubric.md) yet.
+
+`python tests/trial_class.py` sends ten learners through a running trial at the same time. CI does this on Windows and checks the phone page at four screen sizes in Chromium.
 
 ## Generate classroom practice
 
@@ -238,6 +275,6 @@ Use a UTF-8 shell. Give each reviewer a separate copy of the blank packet and th
 
 ## Scope and provenance
 
-The teacher defined the project, diagnostic criterion and scoring thresholds. Codex and Claude contributed synthetic calibration material and review. No student records, commercial platform tasks or credentials are included. Classroom deployment, model calls, symbolic parameter classification and raw pilot records remain outside this release.
+The teacher defined the project, diagnostic criterion and scoring thresholds. Codex and Claude contributed synthetic calibration material and review. No student records, commercial platform tasks or credentials are included. Online hosting, model calls, symbolic parameter classification and raw pilot records remain outside this release.
 
 The [QA notes](docs/qa.md) list the review findings, open questions and steps for handwritten work. The teacher approved the eight calibration ratings on 22 December 2026. The code is available under the [MIT licence](LICENSE).
