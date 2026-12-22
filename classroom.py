@@ -4,6 +4,7 @@ import json
 from io import StringIO
 import re
 import sqlite3
+from collections import Counter, defaultdict
 from contextlib import closing, contextmanager
 from dataclasses import asdict
 from functools import lru_cache
@@ -21,7 +22,8 @@ from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 import readiness
-from practice import build, render
+from error_patterns import SLIPS, SUBSTITUTE, explain_discriminant, explain_roots
+from practice import build, render, similar
 
 app = FastAPI(title="STEMezy Classroom")
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"])
@@ -40,6 +42,7 @@ HINT = {
 LABELS = {"quadratic": ["Distinct roots, separated by ;"],
           "linear-system": ["x", "y"], "sequence": ["Last term", "Sum"],
           "mixed": ["Mixed number (e.g. 2 1/3)"]}
+SOLUTION_AFTER = 3  # unsuccessful attempts before a worked solution opens. Provisional.
 
 
 class Assignment(BaseModel):
@@ -53,26 +56,68 @@ class Action(BaseModel):
     revision: str = Field(max_length=40)
     learner: int = Field(ge=0, le=2)
     index: int = Field(ge=0, le=11)
-    kind: Literal["hint", "check", "discriminant", "step"]
+    version: int = Field(default=0, ge=0, le=1)
+    kind: Literal["hint", "check", "discriminant", "step", "solution", "next"]
     slot: int | None = Field(default=None, ge=0, le=2)
     values: list[str] = Field(default_factory=list, max_length=2)
 
 
+@dataclass(frozen=True)
+class Verdict:
+    status: str
+    message: str
+    causes: tuple = ()
+    note: str = ""
+    targeted: bool = False  # the message asks about a specific step
+
+
 @dataclass
 class Progress:
+    question: int = 0  # questions finished, solved or not
+    version: int = 0  # 1 for the similar question after a worked solution
     solved: int = 0
     first: int = 0
     attempts: int = 0
     hints: set = field(default_factory=set)
+    worked: set = field(default_factory=set)
+    log: list = field(default_factory=list)  # every answer, step check and hint
+    # State of the open question
     retries: int = 0
     steps: int = 0
     results: dict = field(default_factory=dict)
-    log: list = field(default_factory=list)
+    helped: bool = False  # the topic hint is visible
+    showing: bool = False  # the worked solution is open
+
+    def record(self, kind, status="", value="", causes=(), note=""):
+        self.log.append(dict(question=self.question, version=self.version, kind=kind, status=status,
+                             value=value, causes=list(causes), note=note))
+
+    def leave(self, solved=False):
+        """Close the open question. A similar one follows the first worked solution."""
+        if solved or self.version:
+            self.question, self.version = self.question + 1, 0
+        else:
+            self.version = 1
+        self.solved += solved
+        self.retries = self.steps = 0
+        self.results.clear()
+        self.helped = self.showing = False
 
     def recommendation(self, total):
-        if self.retries >= 2:
+        """Suggest a next step from this set alone. Two questions with one slip make a pattern."""
+        places, failed = defaultdict(set), Counter()
+        for entry in self.log:
+            where = entry["question"], entry["version"]
+            for cause in entry["causes"]:
+                places[cause].add(where)
+            if entry["kind"] == "answer" and entry["status"] != "correct":
+                failed[where] += 1
+        slip = max(places, key=lambda cause: len(places[cause]), default=None)
+        if slip and len(places[slip]) >= 2:
+            return SLIPS[slip][1]
+        if self.retries >= 2 or max(failed.values(), default=0) >= SOLUTION_AFTER:
             return "Targeted support"
-        if self.solved < total:
+        if self.question < total:
             return "In progress" if self.log else "Not started"
         return "Independent" if self.first == total else "Consolidate"
 
@@ -100,9 +145,22 @@ def exercises(topic, count, seed):
     return items, sha256(repr(items).encode()).hexdigest()
 
 
+@lru_cache(maxsize=128)
+def exercise(topic, count, seed, question, version):
+    """The assigned question, or a similar one fixed by the set and the question."""
+    items, _ = exercises(topic, count, seed)
+    if version == 0:
+        return items[question]
+    return similar(items[question], (seed + 1)*10**6 + question*10**4, {i.prompt for i in items})
+
+
+def open_exercise(config, p):
+    return exercise(config.topic, config.count, config.seed, p.question, p.version)
+
+
 def save(db, lesson):
     revision, _, _, group = lesson
-    data = [dict(asdict(p), hints=sorted(p.hints)) for p in group]
+    data = [dict(asdict(p), hints=sorted(p.hints), worked=sorted(p.worked)) for p in group]
     db.execute("UPDATE lessons SET progress=?, solved=?, attempts=? WHERE revision=?",
                (json.dumps(data), sum(p.solved for p in group),
                 sum(p.attempts for p in group), revision))
@@ -131,10 +189,22 @@ def current_lesson(db):
         raise HTTPException(409, "Exercise generator changed. Assign a new set via /docs.")
     group = []
     for data in json.loads(progress):
-        data["hints"] = set(data["hints"])
+        if "question" not in data:
+            data = upgrade(data)
+        data["hints"], data["worked"] = set(data["hints"]), set(data["worked"])
         data["results"] = {int(k): v for k, v in data["results"].items()}
         group.append(Progress(**data))
     return revision, config, items, group
+
+
+def upgrade(data):
+    """Read progress saved before answers were stored. The old log kept messages only."""
+    log = []
+    for line in data["log"]:
+        place, _, message = line.partition(" · ")
+        log.append(dict(question=int(place) - 1, version=0, kind="message", status="", value="",
+                        causes=[], note=message))
+    return dict(data, log=log, question=data["solved"], worked=[], helped=data["solved"] in data["hints"])
 
 
 def number(text):
@@ -145,6 +215,7 @@ def number(text):
 
 
 def grade(item, values):
+    """Judge an answer. For quadratics, look for a slip that explains it."""
     if len(values) != len(LABELS.get(item.topic, ["Answer"])):
         raise ValueError
     raw = values[0].strip()
@@ -154,11 +225,18 @@ def grade(item, values):
             raise ValueError
         distinct = set(roots)
         if len(distinct) != len(roots):
-            return "You entered the same value twice. Enter each distinct root once."
+            return Verdict("duplicate", "You entered the same value twice. Enter each distinct root once.")
         expected = set(item.expected)
+        if distinct == expected:
+            return Verdict("correct", "Correct")
+        found = explain_roots(item.coefficients, distinct, expected)
         if distinct < expected:
-            return "That root works. Is there another distinct root?"
-        correct = distinct == expected
+            return Verdict("missing", "That root works. Is there another distinct root?",
+                           found.causes, found.note)
+        if found is None:
+            return Verdict("wrong", SUBSTITUTE)
+        return Verdict("wrong", found.question or SUBSTITUTE, found.causes, found.note,
+                       targeted=bool(found.question))
     elif item.topic == "mixed":
         if not re.fullmatch(r"\d{1,8} \d{1,8}/[1-9]\d{0,7}", raw):
             raise ValueError
@@ -167,11 +245,11 @@ def grade(item, values):
     elif item.topic == "simplify":
         value = number(raw)
         if value == item.expected[0] and raw != str(value):
-            return "The value is correct. Write it as a fraction in lowest terms."
+            return Verdict("unreduced", "The value is correct. Write it as a fraction in lowest terms.")
         correct = value == item.expected[0]
     else:
         correct = tuple(map(number, values)) == item.expected
-    return "Correct" if correct else "Check your calculation and try again."
+    return Verdict("correct", "Correct") if correct else Verdict("wrong", "Check your calculation and try again.")
 
 
 @app.get("/")
@@ -190,18 +268,26 @@ def snapshot(db, current, learner):
     history = [dict(id=i, created=date, config=json.loads(raw), solved=solved, attempts=attempts)
                for i, date, raw, solved, attempts in db.execute(
                    "SELECT id,created,config,solved,attempts FROM lessons WHERE progress IS NULL ORDER BY id DESC")]
-    idx = group[learner].solved
-    task = None
-    if idx < len(items):
-        it = items[idx]
-        task = dict(prompt=it.prompt, labels=LABELS.get(it.topic, ["Answer"]), topic=it.topic,
-                    checks=[dict(label=step.label, formula=step.formula,
-                                 result=group[learner].results.get(i))
-                            for i, step in enumerate(it.checks)],
-                    hint=HINT[it.topic] if idx in group[learner].hints else None)
-    rows = [dict(solved=p.solved, first=p.first, attempts=p.attempts, hints=len(p.hints),
-                 advice=p.recommendation(len(items)), log=p.log[-12:]) for p in group]
-    return dict(revision=revision, config=config, rows=rows, history=history, task=task, learner=learner)
+    selected = group[learner]
+    task = worked = None
+    if selected.question < len(items):
+        it = open_exercise(config, selected)
+        if selected.showing:
+            worked = dict(prompt=it.prompt, topic=it.topic, steps=it.steps, similar=not selected.version)
+        else:
+            task = dict(prompt=it.prompt, labels=LABELS.get(it.topic, ["Answer"]), topic=it.topic,
+                        checks=[dict(label=step.label, formula=step.formula, result=selected.results.get(i))
+                                for i, step in enumerate(it.checks)],
+                        hint=HINT[it.topic] if selected.helped else None,
+                        solution=selected.retries >= SOLUTION_AFTER)
+    rows = [dict(question=p.question, version=p.version, solved=p.solved, first=p.first,
+                 attempts=p.attempts, hints=len(p.hints), worked=len(p.worked),
+                 started=bool(p.log), advice=p.recommendation(len(items))) for p in group]
+    entries = [dict(entry, prompt=exercise(config.topic, config.count, config.seed,
+                                           entry["question"], entry["version"]).prompt)
+               for entry in selected.log]
+    return dict(revision=revision, config=config, rows=rows, history=history, task=task,
+                worked=worked, entries=entries, learner=learner)
 
 
 @app.get("/api/lesson")
@@ -216,50 +302,86 @@ def lesson(learner: int = 0):
 def action(a: Action):
     with transaction() as db:
         current = current_lesson(db)
-        message = apply_action(current, a)
+        status, message = apply_action(current, a)
         save(db, current)
-        return {**snapshot(db, current, a.learner), "message": message}
+        return {**snapshot(db, current, a.learner), "status": status, "message": message}
 
 
 def apply_action(current, a):
-    rev, _, items, group = current
+    """Apply one learner action. Return its status and the message for the learner."""
+    rev, config, items, group = current
     p = group[a.learner]
-    if rev != a.revision or a.index != p.solved or a.index >= len(items):
+    if (rev != a.revision or (a.index, a.version) != (p.question, p.version)
+            or a.index >= len(items) or p.showing != (a.kind == "next")):
         raise HTTPException(409, "Lesson changed. Reload the page.")
-    item = items[a.index]
+    if a.kind == "next":
+        p.leave()
+        return "next", ""
+    item = open_exercise(config, p)
+    if a.kind == "hint":
+        p.hints.add(p.question)
+        p.helped = True
+        p.record("hint")
+        return "hint", HINT[item.topic]
+    if a.kind == "solution":
+        if p.retries < SOLUTION_AFTER:
+            raise HTTPException(409, f"A worked solution opens after {SOLUTION_AFTER} attempts.")
+        p.worked.add(p.question)
+        p.showing = True
+        p.record("solution")
+        return "solution", ""
     if any(len(x) > 48 for x in a.values):
         raise HTTPException(422, "Use shorter numeric answers.")
     try:
-        if a.kind == "hint":
-            p.hints.add(a.index)
-            message = HINT[item.topic]
-        elif a.kind in ("step", "discriminant"):
-            slot = 0 if a.kind == "discriminant" else a.slot
-            if (a.kind == "discriminant" and item.topic != "quadratic"
-                    or slot is None or slot >= len(item.checks) or len(a.values) != 1):
-                raise ValueError
-            step = item.checks[slot]
-            passed = number(a.values[0]) == step.expected
-            message = f"{step.label} verified." if passed else step.retry
-            p.steps += 1
-            p.results[slot] = dict(value=a.values[0], passed=passed, message=message)
-        else:
-            message = grade(item, a.values)
-            p.attempts += 1
-            if message == "Correct":
-                if not p.retries and a.index not in p.hints and not p.steps:
-                    p.first += 1
-                p.solved += 1
-                p.retries = p.steps = 0
-                p.results.clear()
-            else:
-                p.retries += 1
-                if p.retries >= 2:
-                    p.hints.add(a.index)
+        return check_answer(p, item, a) if a.kind == "check" else check_step(p, item, a)
     except ValueError:
         raise HTTPException(422, "Check notation. Use 3/4, 0.75 or the format shown. No attempt recorded.")
-    p.log = (p.log + [f"{a.index + 1} · {message}"])[-12:]
-    return message
+
+
+def check_step(p, item, a):
+    slot = 0 if a.kind == "discriminant" else a.slot
+    if (a.kind == "discriminant" and item.topic != "quadratic"
+            or slot is None or slot >= len(item.checks) or len(a.values) != 1):
+        raise ValueError
+    step, value = item.checks[slot], number(a.values[0])
+    passed, found = value == step.expected, None
+    if not passed and item.topic == "quadratic" and slot == 0:
+        found = explain_discriminant(item.coefficients, value)
+    if passed:
+        message = f"{step.label} verified."
+    else:
+        message = found.question if found and found.question else step.retry
+    p.steps += 1
+    p.results[slot] = dict(value=a.values[0], passed=passed, message=message)
+    status = "right" if passed else "retry"
+    p.record("step", status, f"{step.label}: {a.values[0].strip()}",
+             found.causes if found else (), found.note if found else "")
+    return status, message
+
+
+def check_answer(p, item, a):
+    verdict = grade(item, a.values)
+    labels = LABELS.get(item.topic, ["Answer"])
+    entry = a.values[0].strip()
+    if len(labels) > 1:
+        entry = ", ".join(f"{label}: {value.strip()}" for label, value in zip(labels, a.values))
+    p.attempts += 1
+    p.record("answer", verdict.status, entry, verdict.causes, verdict.note)
+    if verdict.status == "correct":
+        if not (p.version or p.retries or p.steps or p.question in p.hints):
+            p.first += 1
+        p.leave(solved=True)
+        return verdict.status, verdict.message
+    p.retries += 1
+    if verdict.targeted:
+        p.hints.add(p.question)
+    elif p.retries >= 2:  # nothing specific to ask about, so open the topic hint
+        p.hints.add(p.question)
+        p.helped = True
+    message = verdict.message
+    if p.retries == SOLUTION_AFTER:
+        message += " You can also open a worked solution."
+    return verdict.status, message
 
 
 @app.get("/api/progress.csv")
@@ -269,10 +391,10 @@ def export_progress():
     output = StringIO(newline="")
     writer = csv.writer(output)
     writer.writerow(["learner", "topic", "seed", "assignment_id", "questions",
-                     "solved", "independent", "attempts", "hints"])
+                     "solved", "independent", "attempts", "hints", "worked_solutions"])
     for i, p in enumerate(group, 1):
         writer.writerow([f"A{i:02}", config.topic, config.seed, revision, config.count,
-                         p.solved, p.first, p.attempts, len(p.hints)])
+                         p.solved, p.first, p.attempts, len(p.hints), len(p.worked)])
     return PlainTextResponse(output.getvalue(), media_type="text/csv", headers={
         "Content-Disposition": f'attachment; filename="progress-{revision}.csv"',
         "Cache-Control": "no-store",

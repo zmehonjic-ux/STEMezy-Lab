@@ -102,7 +102,42 @@ async function run() {
     assert(await focused(el('question')));
     assert(await el('answer').isHidden());
     await waitText('position', '1 of 1 completed');
+    // Three mistakes, three answers for the teacher, then a worked solution and a similar question.
+    await el('teacher').click();
+    await el('topic').selectOption('quadratic');
+    await el('count').fill('1');
+    await el('plan').locator('button').click();
+    await waitText('notice', 'New practice set assigned.');
+    await el('preview').click();
+    await tabTo(answer);
+    const mistakes = [['6; -3/2', 'What is −b?'], ['-12; 3', 'What is 2a here?'], ['-6; 1', 'open a worked solution']];
+    for (const [entry, question] of mistakes) {
+      assert(await el('solution').isHidden());
+      await answer.fill(entry);
+      await press('Enter');
+      await waitText('notice', question);
+      assert.equal(await el('notice').getAttribute('class'), 'retry');
+      assert(await focused(answer));
+    }
+    const equation = await el('expression').innerText();
+    await tabTo(el('solution'));
+    await press('Enter');
+    await waitText('workedSteps', '225');
+    assert(await focused(el('workedTitle')));
+    assert(await el('answer').isHidden());
+    await tabTo(el('next'));
+    await press('Enter');
+    await el('worked').waitFor({state: 'hidden'});
+    assert(await focused(answer));
+    assert.notEqual(await el('expression').innerText(), equation);
+    await el('teacher').click();
+    const entries = el('entries').locator('tr');
+    assert.equal(await entries.count(), 4);
+    assert.match(await entries.last().innerText(), /6; -3\/2[^]*Reversed signs/);
+    assert.equal(await rows.first().locator('td').last().innerText(), 'Targeted support');
     await page.setViewportSize({width: 390, height: 820});
+    assert(await fits());
+    await el('student').click();
     await el('studentCheck').click();
     const url = page.url();
     const answers = ['-11', '-11', '12', '25', '-25', '6', '1', '49', '7', '-1', '5;0', '3x-5', '0.5', '-11', '3'];

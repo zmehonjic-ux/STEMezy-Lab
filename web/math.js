@@ -53,6 +53,24 @@ function showProblem(task) {
   }
 }
 
+function shortPrompt(prompt) {
+  const text = prompt.includes(':') ? prompt.slice(prompt.indexOf(':') + 1) : prompt;
+  return text.trim().replace(/\s+/g, ' ').replaceAll('-', '−');
+}
+
+function drawWorked(worked, more) {
+  $('worked').hidden = !worked;
+  $('workedSteps').replaceChildren(...(worked?.steps || []).map(step => {
+    const line = document.createElement('li');
+    line.textContent = step.replaceAll('-', '−');
+    return line;
+  }));
+  if (!worked) return;
+  $('workedNote').textContent = worked.similar ? 'Follow each step. Then solve a similar question on your own.'
+    : 'Follow each step. Your teacher can see that this question needs more work.';
+  $('next').textContent = worked.similar ? 'Try a similar question' : more ? 'Next question' : 'Finish the set';
+}
+
 function drawChecks(task, reset) {
   const area = $('checks');
   if (reset) {

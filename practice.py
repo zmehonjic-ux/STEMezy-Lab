@@ -2,8 +2,9 @@
 import argparse
 import operator
 import random
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from fractions import Fraction
+from itertools import count as count_from
 from pathlib import Path
 
 from quadratics import check
@@ -24,6 +25,7 @@ class Exercise:
     expected: tuple = ()
     coefficients: tuple = ()
     checks: tuple = ()
+    kind: tuple = field(default=(), repr=False)  # what a similar exercise must share
 
 
 def math_answer(problem):
@@ -84,22 +86,32 @@ def build(topic, count, seed, lang="en"):
             task = GENERATORS[current](rng)
             answer = math_answer(task)
             m = task.metadata
-            coefficients = ()
+            coefficients = kind = ()
             if current == "quadratic":
                 coefficients = (m["a"], m["b"], m["c"])
                 expected = tuple(m["roots"])
+                kind = (m["a"] == 1, m["b"] == 0, m["c"] == 0, len(expected))
             elif current == "linear-system":
                 expected = tuple(m["solution"])
             else:
                 expected = (m["an"], m["sn"])
             item = Exercise(task.prompt_md, answer, tuple(task.steps_md),
-                            current, expected, coefficients, checkpoints(current, m))
+                            current, expected, coefficients, checkpoints(current, m), kind)
         else:
             task = GENERATORS[current](rng, lang)
             item = Exercise(task.prompt, fraction_answer(task), tuple(task.steps),
-                            current, (task.answer,), checks=checkpoints(current, task.metadata))
+                            current, (task.answer,), checks=checkpoints(current, task.metadata),
+                            kind=(task.metadata.get("op"),))
         items.append(item)
     return items
+
+
+def similar(item, seed, used):
+    """Build the first exercise of the same kind from this seed on whose prompt is new."""
+    for n in count_from(seed):
+        new = build(item.topic, 1, n)[0]
+        if new.kind == item.kind and new.prompt not in used:
+            return new
 
 
 def render(items, lang, teacher=False):
