@@ -217,4 +217,4 @@ Use a UTF-8 shell. Give each reviewer a separate copy of the blank packet and th
 
 The teacher defined the project, diagnostic criterion and scoring thresholds. Codex and Claude contributed synthetic calibration material and review. Codex implemented the tools. No student records, commercial platform tasks or credentials are included. Classroom deployment, model calls, symbolic parameter classification and raw pilot records remain outside this release.
 
-The [QA notes](docs/qa.md) list the review findings, open questions and steps for handwritten work. The calibration ratings have no teacher sign-off yet. The code is available under the [MIT licence](LICENSE).
+The [QA notes](docs/qa.md) list the review findings, open questions and steps for handwritten work. The teacher approved the eight calibration ratings on 22 December 2026. The code is available under the [MIT licence](LICENSE).
