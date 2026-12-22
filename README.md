@@ -4,6 +4,12 @@
 
 In a blind review of 60 AI tutoring replies, **all 60 earned full marks for mathematical correctness, but only 24 earned full marks for teaching quality**. One classroom example shows how a small change in wording can leave more reasoning to the learner.
 
+| Learner | Teacher |
+|---|---|
+| ![Learner view. The equation 2x² + 9x − 18 = 0, an answer field with a preview and the message That root works, is there another distinct root?](docs/images/student.png) | ![Teacher view. A table of three fictional learners with solved questions, attempts, hints and a next step.](docs/images/teacher.png) |
+
+The [local classroom](#run-the-local-classroom) with fictional learners.
+
 [Read a scored example and compare two tutor replies](docs/tutor-review.md) · [Review the rubric](docs/rubric.md) · [Vision and roadmap](#vision--development-roadmap) · [Run the checks](#run-the-checks)
 
 **[Lean 4 and Mathlib](formal/lean/README.md)** · 13 theorems connect quadratic equations to classroom feedback. The model distinguishes a missing root from a duplicate and checks whether an answer contains every solution.
