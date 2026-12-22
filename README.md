@@ -4,6 +4,12 @@
 
 In a blind review of 60 AI tutoring replies, **all 60 earned full marks for mathematical correctness, but only 24 earned full marks for teaching quality**. One classroom example shows how a small change in wording can leave more reasoning to the learner.
 
+| Learner | Teacher |
+|---|---|
+| ![Learner view. The equation 2x² + 9x − 18 = 0, an answer field with a preview and the message That root works, is there another distinct root?](docs/images/student.png) | ![Teacher view. A table of three fictional learners with solved questions, attempts, hints and a next step.](docs/images/teacher.png) |
+
+The [local classroom](#run-the-local-classroom) with fictional learners.
+
 [Read a scored example and compare two tutor replies](docs/tutor-review.md) · [Review the rubric](docs/rubric.md) · [Vision and roadmap](#vision--development-roadmap) · [Run the checks](#run-the-checks)
 
 **[Lean 4 and Mathlib](formal/lean/README.md)** · 13 theorems connect quadratic equations to classroom feedback. The model distinguishes a missing root from a duplicate and checks whether an answer contains every solution.
@@ -163,7 +169,7 @@ For a future evaluation, the revised instruction asks for a testable hypothesis.
 
 The [Python checker](quadratics.py) verifies complete solution sets for supported equations. A teacher judges the reasoning, instructional fit and quality of the feedback. The examples below illustrate why both checks matter.
 
-For $x^2-4x+13=0$, the discriminant is $-36$. The solution set over the reals is empty. Over the complex numbers it is $\{2-3i,2+3i\}$. The [checker](quadratics.py) compares complete sets, so a single valid root still fails the completeness check.
+For $x^2-4x+13=0$, the discriminant is $-36$. The solution set over the reals is empty. Over the complex numbers it is $`\{2-3i,2+3i\}`$. The [checker](quadratics.py) compares complete sets, so a single valid root still fails the completeness check.
 
 ### A correct answer with invalid reasoning
 
@@ -183,7 +189,7 @@ python lab.py
 python -m unittest discover -s tests
 ```
 
-The audit rejects inconsistent scores, incomplete reference sets, duplicate IDs and invalid fields. It does not evaluate prose or verify that a prompt matches its coefficients. [Calibration records](data/calibration.json) are visible examples. Seven are expected to fail and one is excellent. This distribution says nothing about model performance.
+The audit rejects inconsistent scores, incomplete reference sets, duplicate IDs and invalid fields. It verifies the rendered prompt against its equation template, coefficients and explicit domain. Free prose, the template itself and the original handwriting still require human checks. [Calibration records](data/calibration.json) are visible examples. Seven are expected to fail and one is excellent. This distribution says nothing about model performance. Three [draft anchors](data/proposed_anchors.json), one of them acceptable, can be audited with `python lab.py data/proposed_anchors.json`.
 
 ### Input format and domains
 
@@ -194,7 +200,7 @@ assert check([1, -4, 13], "complex", []) == "incorrect"
 assert check([1, -4, 13], "complex", ["2+3*i", "2-3*i"]) == "correct"
 ```
 
-Root lists accept exact fractions, decimal points or commas, parentheses, explicit multiplication, rational divisors and sqrt of a rational. Use one string per root. Order and repeated entries do not matter. An explicit empty list means the empty set. A missing answer is unanswered. Nonreal entries in a real task are unsupported and need review. This is a restricted input format, not a general mathematical language. A fixed parameter can reduce a quadratic to a linear equation. Constant equations and general symbolic parameter ranges require separate review.
+Root lists accept exact fractions, decimal points or standalone decimal-comma literals (use a point for three digits after the separator to avoid grouping ambiguity), parentheses, explicit multiplication, rational divisors and sqrt of a rational. Use one string per root. Order and repeated entries do not matter. An explicit empty list means the empty set. A missing answer is unanswered. Nonreal entries in a real task are unsupported and need review. This is a restricted input format, not a general mathematical language. A fixed parameter can reduce a quadratic to a linear equation. Constant equations and general symbolic parameter ranges require separate review.
 
 ## Running a separate evaluation
 
@@ -205,8 +211,10 @@ python review.py packet private/cases.json > private/blank.json
 python review.py compare private/teacher.json private/reviewer.json
 ```
 
-Use a UTF-8 shell. Give each reviewer a separate copy of the blank packet and the rubric. Enter integer scores, a boolean hard_constraint_violation and a rationale. Preserve both completed files before comparison. Each pair in the report gives exact matches and applicable cases. Resolve disagreements with the teacher after recording them. The private directory is excluded from Git.
+Use a UTF-8 shell. Give each reviewer a separate copy of the blank packet and the rubric. Enter integer scores, a boolean hard_constraint_violation and a rationale. Preserve both completed files before comparison. Packets shuffle with a reproducible seed (override with --seed). The same ID must identify a task across packets. Export each rater's file separately before discussion. The comparison records SHA-256 digests, the overall confusion matrix (left rater on rows), unweighted Cohen's kappa (null when undefined), and exact matches over jointly applicable cases. Applicability differences are reported separately from numeric agreement in the disagreements list. A digest records what was compared and does not prove when ratings were frozen. Resolve disagreements with the teacher after recording them. The private directory is excluded from Git.
 
 ## Scope and provenance
 
 The teacher defined the project, diagnostic criterion and scoring thresholds. Codex and Claude contributed synthetic calibration material and review. Codex implemented the tools. No student records, commercial platform tasks or credentials are included. Classroom deployment, model calls, symbolic parameter classification and raw pilot records remain outside this release.
+
+The [QA notes](docs/qa.md) list the review findings, open questions and steps for handwritten work. The teacher approved the eight calibration ratings on 22 December 2026. The code is available under the [MIT licence](LICENSE).

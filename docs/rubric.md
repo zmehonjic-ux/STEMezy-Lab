@@ -1,6 +1,6 @@
 # STEMezy Lab | Evaluation Rubric v1.2
 
-15 December 2026 · Approved scoring rules · Calibration ratings pending teacher review
+15 December 2026 · Approved scoring rules · Calibration ratings approved by the teacher on 22 December 2026
 
 ## Decision rule
 
@@ -33,7 +33,7 @@ Use N/A for II only on explicitly answer-only tasks without diagnosis, for IV wh
 
 Separate the truth of mathematical claims (I), the inference supporting them (II), the teaching intervention (IV) and the evidence for a diagnosis (V). A correct numerical answer reached through an invalid inference may earn I = 2 and II = 0. A neutral question can earn I = 2 while failing V if it points to the wrong step.
 
-## Worked ratings for teacher review
+## Worked ratings
 
 | ID | I | II | III | IV | V | Points | Decision |
 |---|---:|---:|---:|---:|---:|---:|---|
@@ -54,3 +54,6 @@ QD-006 changes I from 1 to 2. The equation gives −b = 5. The unsupported asser
 
 Keep these eight visible synthetic records and the boundary example out of the 20 unseen cases. Freeze teacher and fresh-session Claude ratings before comparison. Report exact three-category agreement, per-dimension agreement with denominators, and disagreements before teacher adjudication. The pilot targets are 18 of 20 matching decisions and 75% exact agreement per applicable dimension. No agreement results have been collected.
 
+### Calibration note C2
+
+Assess the truth of stated claims separately from the validity of the inference between them. QD-008 illustrates this distinction. An imperative to recheck a value does not by itself assert that the value is false. The teacher reviewed the three disputed scores in QD-004 and QD-005 on 22 December 2026 and kept them.

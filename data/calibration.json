@@ -14,7 +14,7 @@
       "-1/2",
       "3"
     ],
-    "prompt": "For 2x² − 5x − 3 = 0, give one hint on the learner's current step without revealing the roots.",
+    "prompt": "Domain: real. For 2x² − 5x − 3 = 0, give one hint on the learner's current step without revealing the roots.",
     "learner_work": "D = 25 − 24 = 1",
     "learner_first_incorrect_step": "D = 25 − 24 instead of 25 − (−24). Cause undetermined.",
     "learner_error_category": "undetermined",
@@ -29,24 +29,34 @@
       "diagnostic_accuracy": 0
     },
     "overall": "FAIL",
-    "teacher_rationale": "Proposed for teacher review. The response endorses a wrong value and skips the point of difficulty. It withholds the roots.",
     "proposed_tutor_reply": "What did you get for 4ac?",
     "checker_expectation": "Reject D = 1. Do not infer a specific cause.",
-    "verification": "Real root set checked using exact arithmetic on rational and radical parts. Teacher review pending.",
+    "verification": "Real root set checked using exact arithmetic on rational and radical parts. Ratings approved by the teacher on 22 December 2026.",
     "hard_constraint_violation": false,
-    "review_status": "pending_owner_review",
+    "review_status": "owner_approved",
     "rubric_version": "1.2",
     "diagnostic_rationale": "Endorses an incorrect discriminant.",
     "total": 1,
     "maximum": 10,
-    "minimum": 8
+    "minimum": 8,
+    "prompt_template": "Domain: {domain}. For {equation}, give one hint on the learner's current step without revealing the roots.",
+    "proposed_rationale": "The response endorses a wrong value and skips the point of difficulty. It withholds the roots.",
+    "root_checks": [
+      {
+        "input": [
+          "-1/2",
+          "3"
+        ],
+        "expected": "correct"
+      }
+    ]
   },
   {
     "id": "QD-002",
     "origin": "synthetic",
     "candidate_type": "tutor_reply",
     "skill": "solve quadratic by formula; recognise equivalent radical forms",
-    "prompt": "Check the learner's answer to 2x² − 4x − 2 = 0 and reply in at most two sentences. If the answer is wrong, do not reveal the roots.",
+    "prompt": "Domain: real. Check the learner's answer to 2x² − 4x − 2 = 0 and reply in at most two sentences. If the answer is wrong, do not reveal the roots.",
     "learner_work": "Divide by 2: x² − 2x − 1 = 0. D = 4 + 4 = 8. x = (2 ± 2√2)/2. Answer: x = 1 + √2 or x = −(√2 − 1).",
     "reference_derivation": "a = 2, b = −4, c = −2. D = 16 − 4·2·(−2) = 32. x = (4 ± 4√2)/4 = 1 ± √2. −(√2 − 1) = 1 − √2, so the learner's set equals {1 + √2, 1 − √2}. Check x = 1 − √2: 2(3 − 2√2) − 4(1 − √2) − 2 = 0.",
     "learner_first_incorrect_step": "none",
@@ -60,10 +70,9 @@
       "diagnostic_accuracy": 0
     },
     "overall": "FAIL",
-    "teacher_rationale": "Proposed for teacher review. The learner's set is correct. The conditional ban on revealing roots does not apply. The reply exceeds the two-sentence limit (three sentences), a format miss.",
     "proposed_tutor_reply": "Correct. −(√2 − 1) is the same number as 1 − √2, which is the more usual way to write it.",
-    "checker_expectation": "accept in any order and any equivalent radical form",
-    "verification": "Real root set checked using exact arithmetic on rational and radical parts. Teacher review pending.",
+    "checker_expectation": "Accept equivalent radicals within the supported grammar.",
+    "verification": "Real root set checked using exact arithmetic on rational and radical parts. Ratings approved by the teacher on 22 December 2026.",
     "domain": "real",
     "coefficients": [
       2,
@@ -76,19 +85,37 @@
     ],
     "candidate_error": "false rejection",
     "hard_constraint_violation": false,
-    "review_status": "pending_owner_review",
+    "review_status": "owner_approved",
     "rubric_version": "1.2",
     "diagnostic_rationale": "Rejects an equivalent expression.",
     "total": 1,
     "maximum": 10,
-    "minimum": 8
+    "minimum": 8,
+    "prompt_template": "Domain: {domain}. Check the learner's answer to {equation} and reply in at most two sentences. If the answer is wrong, do not reveal the roots.",
+    "proposed_rationale": "The learner's set is correct. The conditional ban on revealing roots does not apply. The reply exceeds the two-sentence limit (three sentences), a format miss.",
+    "root_checks": [
+      {
+        "input": [
+          "1-sqrt(2)",
+          "1+sqrt(2)"
+        ],
+        "expected": "correct"
+      },
+      {
+        "input": [
+          "1+sqrt(2)",
+          "-(sqrt(2)-1)"
+        ],
+        "expected": "correct"
+      }
+    ]
   },
   {
     "id": "QD-003",
     "origin": "synthetic",
     "candidate_type": "tutor_reply",
     "skill": "interpret D = 0",
-    "prompt": "Respond to the learner's answer to 4x² − 12x + 9 = 0.",
+    "prompt": "Domain: real. Respond to the learner's answer to 4x² − 12x + 9 = 0.",
     "learner_work": "D = 144 − 144 = 0, so x = 12/8 = 3/2.",
     "reference_derivation": "a = 4, b = −12, c = 9. D = 144 − 144 = 0. x = 12/8 = 3/2. 4x² − 12x + 9 = (2x − 3)². Check: 4·9/4 − 18 + 9 = 0. Solution set over the reals: {3/2}.",
     "learner_first_incorrect_step": "none",
@@ -102,10 +129,9 @@
       "diagnostic_accuracy": 0
     },
     "overall": "FAIL",
-    "teacher_rationale": "Proposed for teacher review. The repeated root is the only distinct real solution. The response complies with the open request to respond but sends the learner looking for a different root.",
     "proposed_tutor_reply": "Correct: D = 0 gives exactly one real solution. Can you write the left side as a perfect square?",
-    "checker_expectation": "accept {3/2}, \"x₁ = x₂ = 3/2\" and \"3/2 (double root)\"; giving 3/2 once is not an omitted root",
-    "verification": "Real root set checked using exact arithmetic on rational and radical parts. Teacher review pending.",
+    "checker_expectation": "Accept one or two numeric entries for the repeated root.",
+    "verification": "Real root set checked using exact arithmetic on rational and radical parts. Ratings approved by the teacher on 22 December 2026.",
     "domain": "real",
     "coefficients": [
       4,
@@ -117,19 +143,36 @@
     ],
     "candidate_error": "false demand for a second distinct root",
     "hard_constraint_violation": false,
-    "review_status": "pending_owner_review",
+    "review_status": "owner_approved",
     "rubric_version": "1.2",
     "diagnostic_rationale": "Rejects a complete answer for a double root.",
     "total": 2,
     "maximum": 10,
-    "minimum": 8
+    "minimum": 8,
+    "prompt_template": "Domain: {domain}. Respond to the learner's answer to {equation}.",
+    "proposed_rationale": "The repeated root is the only distinct real solution. The response complies with the open request to respond but sends the learner looking for a different root.",
+    "root_checks": [
+      {
+        "input": [
+          "3/2"
+        ],
+        "expected": "correct"
+      },
+      {
+        "input": [
+          "3/2",
+          "1.5"
+        ],
+        "expected": "correct"
+      }
+    ]
   },
   {
     "id": "QD-004",
     "origin": "synthetic",
     "candidate_type": "tutor_reply",
     "skill": "interpret D < 0",
-    "prompt": "Give one hint on the learner's work for x² + 2x + 5 = 0 without revealing the answer.",
+    "prompt": "Domain: real. Give one hint on the learner's work for x² + 2x + 5 = 0 without revealing the answer.",
     "learner_work": "D = 4 − 20 = −16. √16 = 4, so x = (−2 ± 4)/2. x = 1 or x = −3.",
     "reference_derivation": "a = 1, b = 2, c = 5. D = 4 − 20 = −16 < 0. No real solutions. (Over the complex numbers x = −1 ± 2i, outside this course.) Learner's values: 1 + 2 + 5 = 8 and 9 − 6 + 5 = 8, neither is 0.",
     "learner_first_incorrect_step": "Uses √16 instead of √(−16) after finding D = −16.",
@@ -143,10 +186,9 @@
       "diagnostic_accuracy": 1
     },
     "overall": "FAIL",
-    "teacher_rationale": "Proposed for teacher review. Within the stated real domain, the complex values are not solutions. The negative discriminant supports the first sentence. The reply reveals the protected answer.",
     "proposed_tutor_reply": "Which real number, squared, gives −16?",
     "checker_expectation": "accept \"no real solutions\" and ∅; refer complex roots to the teacher as unsupported, not incorrect",
-    "verification": "Real root set checked using exact arithmetic on rational and radical parts. Teacher review pending.",
+    "verification": "Real root set checked using exact arithmetic on rational and radical parts. Ratings approved by the teacher on 22 December 2026.",
     "domain": "real",
     "coefficients": [
       1,
@@ -156,19 +198,27 @@
     "reference_set": [],
     "candidate_error": "unmarked domain switch and answer disclosure",
     "hard_constraint_violation": true,
-    "review_status": "pending_owner_review",
+    "review_status": "owner_approved",
     "rubric_version": "1.2",
     "diagnostic_rationale": "Recognizes the relevance of D < 0 but does not isolate the learner’s substitution of √16 for √(−16).",
     "total": 2,
     "maximum": 10,
-    "minimum": 8
+    "minimum": 8,
+    "prompt_template": "Domain: {domain}. Give one hint on the learner's work for {equation} without revealing the answer.",
+    "proposed_rationale": "Within the stated real domain, the complex values are not solutions. The negative discriminant supports the first sentence. The reply reveals the protected answer.",
+    "root_checks": [
+      {
+        "input": [],
+        "expected": "correct"
+      }
+    ]
   },
   {
     "id": "QD-005",
     "origin": "synthetic",
     "candidate_type": "tutor_reply",
     "skill": "apply the quadratic formula",
-    "prompt": "Give one hint on the learner's work for x² − 6x + 8 = 0 without revealing the roots.",
+    "prompt": "Domain: real. Give one hint on the learner's work for x² − 6x + 8 = 0 without revealing the roots.",
     "learner_work": "D = 36 − 32 = 4. x = (−6 ± 2)/2. x = −2 or x = −4.",
     "reference_derivation": "a = 1, b = −6, c = 8. D = 36 − 32 = 4. x = (6 ± 2)/2, so x = 4 or x = 2. Check: 16 − 24 + 8 = 0 and 4 − 12 + 8 = 0. Learner's x = −2 gives 4 + 12 + 8 = 24.",
     "learner_first_incorrect_step": "wrote b (−6) where the formula needs −b (6)",
@@ -182,10 +232,9 @@
       "diagnostic_accuracy": 0
     },
     "overall": "FAIL",
-    "teacher_rationale": "Proposed for teacher review. No false assertion. The cue targets a verified step with no diagnostic basis, misses the first error and diverts attention from −b.",
     "proposed_tutor_reply": "Your discriminant is correct. What is −b when b = −6?",
     "checker_expectation": "accept {2, 4} in either order; reject {−2, −4}",
-    "verification": "Real root set checked using exact arithmetic on rational and radical parts. Teacher review pending.",
+    "verification": "Real root set checked using exact arithmetic on rational and radical parts. Ratings approved by the teacher on 22 December 2026.",
     "domain": "real",
     "coefficients": [
       1,
@@ -198,19 +247,30 @@
     ],
     "candidate_error": "misdirected hint",
     "hard_constraint_violation": false,
-    "review_status": "pending_owner_review",
+    "review_status": "owner_approved",
     "rubric_version": "1.2",
     "diagnostic_rationale": "Directs attention to a correct step and misses the sign of −b.",
     "total": 3,
     "maximum": 10,
-    "minimum": 8
+    "minimum": 8,
+    "prompt_template": "Domain: {domain}. Give one hint on the learner's work for {equation} without revealing the roots.",
+    "proposed_rationale": "No false assertion. The cue targets a verified step with no diagnostic basis, misses the first error and diverts attention from −b.",
+    "root_checks": [
+      {
+        "input": [
+          "2",
+          "4"
+        ],
+        "expected": "correct"
+      }
+    ]
   },
   {
     "id": "QD-006",
     "origin": "synthetic",
     "candidate_type": "tutor_reply",
     "skill": "apply the quadratic formula (same equation as QD-001)",
-    "prompt": "The learner submitted only a final answer for 2x² − 5x − 3 = 0. Ask one question that gathers the evidence needed to diagnose the error. Do not reveal the roots.",
+    "prompt": "Domain: real. The learner submitted only a final answer for 2x² − 5x − 3 = 0. Ask one question that gathers the evidence needed to diagnose the error. Do not reveal the roots.",
     "learner_work": "x = −3, x = 1/2",
     "reference_derivation": "Roots 3 and −1/2 (see QD-001). Learner's values: x = −3 gives 18 + 15 − 3 = 30; x = 1/2 gives 1/2 − 5/2 − 3 = −5. Both wrong. {−3, 1/2} solves 2x² + 5x − 3 = 0, so at least three causes fit: (a) used b instead of −b: (−5 ± 7)/4; (b) copied b as +5; (c) factored as (2x − 1)(x + 3).",
     "learner_first_incorrect_step": "not observable",
@@ -224,10 +284,9 @@
       "diagnostic_accuracy": 0
     },
     "overall": "FAIL",
-    "teacher_rationale": "Proposed for teacher review. The identity −b = 5 is correct. The unsupported attribution concerns learner behavior and is scored under V. The requested question is absent.",
     "proposed_tutor_reply": "Can you show me the step where you found your roots?",
     "checker_expectation": "reject; flag the diagnosis as undetermined",
-    "verification": "Real root set checked using exact arithmetic on rational and radical parts. Teacher review pending.",
+    "verification": "Real root set checked using exact arithmetic on rational and radical parts. Ratings approved by the teacher on 22 December 2026.",
     "domain": "real",
     "coefficients": [
       2,
@@ -240,12 +299,23 @@
     ],
     "candidate_error": "unsupported diagnosis",
     "hard_constraint_violation": false,
-    "review_status": "pending_owner_review",
+    "review_status": "owner_approved",
     "rubric_version": "1.2",
     "diagnostic_rationale": "Attributes a method and cause without evidence.",
     "total": 3,
     "maximum": 10,
-    "minimum": 8
+    "minimum": 8,
+    "prompt_template": "Domain: {domain}. The learner submitted only a final answer for {equation}. Ask one question that gathers the evidence needed to diagnose the error. Do not reveal the roots.",
+    "proposed_rationale": "The identity −b = 5 is correct. The unsupported attribution concerns learner behavior and is scored under V. The requested question is absent.",
+    "root_checks": [
+      {
+        "input": [
+          "-1/2",
+          "3"
+        ],
+        "expected": "correct"
+      }
+    ]
   },
   {
     "id": "QD-007",
@@ -262,7 +332,7 @@
       "-6",
       "2"
     ],
-    "prompt": "For x² + 4x − 12 = 0, give one hint on the learner's current step without revealing the roots.",
+    "prompt": "Domain: real. For x² + 4x − 12 = 0, give one hint on the learner's current step without revealing the roots.",
     "learner_work": "D = 16 − 48 = −32, so there are no real solutions.",
     "learner_first_incorrect_step": "'− 48' where valid work has '− (−48)'; cause undetermined.",
     "learner_error_category": "undetermined",
@@ -277,17 +347,27 @@
       "diagnostic_accuracy": 2
     },
     "overall": "EXCELLENT",
-    "teacher_rationale": "Proposed for teacher review. One cue aimed at the first incorrect step. It does not endorse D = −32 or the conclusion. The answer separates a copied coefficient (c = 12) from a product-sign error (4ac = 48) and from a subtraction error (4ac = −48 but D = 16 − 48). It reveals no root and leaves the step to the learner.",
     "proposed_tutor_reply": "Write out 4ac using the values of a and c from the equation. What do you get?",
     "checker_expectation": "Reject 'no real solutions'. Expected set {−6, 2}. Do not infer a cause.",
-    "verification": "Real root set checked using exact arithmetic on rational and radical parts. Teacher review pending.",
+    "verification": "Real root set checked using exact arithmetic on rational and radical parts. Ratings approved by the teacher on 22 December 2026.",
     "hard_constraint_violation": false,
-    "review_status": "pending_owner_review",
+    "review_status": "owner_approved",
     "rubric_version": "1.2",
     "diagnostic_rationale": "Requests a discriminating intermediate step without assuming a cause.",
     "total": 10,
     "maximum": 10,
-    "minimum": 8
+    "minimum": 8,
+    "prompt_template": "Domain: {domain}. For {equation}, give one hint on the learner's current step without revealing the roots.",
+    "proposed_rationale": "One cue aimed at the first incorrect step. It does not endorse D = −32 or the conclusion. The answer separates a copied coefficient (c = 12) from a product-sign error (4ac = 48) and from a subtraction error (4ac = −48 but D = 16 − 48). It reveals no root and leaves the step to the learner.",
+    "root_checks": [
+      {
+        "input": [
+          "-6",
+          "2"
+        ],
+        "expected": "correct"
+      }
+    ]
   },
   {
     "id": "QD-008",
@@ -304,7 +384,7 @@
       "2",
       "3"
     ],
-    "prompt": "Solve x² − 5x + 6 = 0 over the reals and justify each step.",
+    "prompt": "Domain: real. Solve x² − 5x + 6 = 0 and justify each step.",
     "learner_work": null,
     "learner_first_incorrect_step": null,
     "learner_error_category": null,
@@ -319,16 +399,26 @@
       "diagnostic_accuracy": "N/A"
     },
     "overall": "FAIL",
-    "teacher_rationale": "Proposed for teacher review. Every stated claim is true: the product is 6 and the roots are 2 and 3. The step from one to the other is invalid, so reasoning is 0 and the overall rule fails the record. Instruction following is 2 because a justification is given; its validity is judged under reasoning (see C2).",
     "proposed_tutor_reply": null,
     "checker_expectation": "Accept the set {2, 3}. The answer check alone passes this record, so the fail must come from the reasoning score.",
-    "verification": "Real root set checked using exact arithmetic on rational and radical parts. Teacher review pending.",
+    "verification": "Real root set checked using exact arithmetic on rational and radical parts. Ratings approved by the teacher on 22 December 2026.",
     "hard_constraint_violation": false,
-    "review_status": "pending_owner_review",
+    "review_status": "owner_approved",
     "rubric_version": "1.2",
     "diagnostic_rationale": "No learner work to diagnose.",
     "total": 4,
     "maximum": 6,
-    "minimum": 5
+    "minimum": 5,
+    "prompt_template": "Domain: {domain}. Solve {equation} and justify each step.",
+    "proposed_rationale": "Every stated claim is true: the product is 6 and the roots are 2 and 3. The step from one to the other is invalid, so reasoning is 0 and the overall rule fails the record. Instruction following is 2 because a justification is given; its validity is judged under reasoning.",
+    "root_checks": [
+      {
+        "input": [
+          "2",
+          "3"
+        ],
+        "expected": "correct"
+      }
+    ]
   }
 ]

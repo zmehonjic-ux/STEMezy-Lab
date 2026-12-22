@@ -32,11 +32,22 @@ def score(scores, hard=False):
     return dict(total=total, maximum=maximum, minimum=minimum, overall=outcome)
 
 
+def equation(coeff):
+    terms = []
+    for n, suffix in zip(coeff, ("x²", "x", "")):
+        if not n:
+            continue
+        sign = (" − " if n < 0 else " + ") if terms else ("−" if n < 0 else "")
+        terms.append(sign + ("" if suffix and abs(n) == 1 else str(abs(n))) + suffix)
+    return "".join(terms) + " = 0"
+
+
 def validate(row):
-    for key in ("id", "skill", "prompt", "candidate_response", "teacher_rationale",
+    for key in ("id", "skill", "prompt", "candidate_response", "proposed_rationale",
                 "reference_derivation", "candidate_error", "diagnostic_rationale",
                 "verification", "checker_expectation", "review_status"):
         require(isinstance(row[key], str) and row[key].strip(), key)
+    require(row["id"] == row["id"].strip(), "ID whitespace")
     require(row["rubric_version"] == "1.2", "rubric version")
     require(row["origin"] in ("synthetic", "model"), "origin")
     if row["origin"] == "model":
@@ -60,8 +71,17 @@ def validate(row):
     require((row["scores"]["reasoning"] == NA) == row.get("answer_only", False),
             "reasoning applicability")
     coeff, domain, roots = row["coefficients"], row["domain"], row["reference_set"]
+    require(isinstance(coeff, list), "coefficients")
+    expected = solve(coeff, domain)
+    template = row["prompt_template"]
+    require(isinstance(template, str) and template.count("{equation}") == 1
+            and template.count("{domain}") == 1, "template")
+    rendered = template.replace("{equation}", equation(coeff)).replace("{domain}", domain)
+    require(rendered == row["prompt"], "prompt/equation/domain mismatch")
     require(isinstance(roots, list) and check(coeff, domain, roots) == "correct"
-            and len(roots) == len(solve(coeff, domain)), "reference_set")
+            and len(roots) == len(expected), "reference_set")
+    for example in row["root_checks"]:
+        require(check(coeff, domain, example["input"]) == example["expected"], "root check")
     return result
 
 
