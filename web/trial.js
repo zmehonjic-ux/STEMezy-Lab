@@ -20,6 +20,8 @@ function draw(status) {
     show('end');
     $('endTitle').textContent = state.question >= state.total ? t('Done. Thank you!') : t('The trial is closed. Thank you!');
     $('score').textContent = t('Equations solved: {n} of {total}', {n: state.solved, total: state.total});
+    $('survey').hidden = true;
+    if (state.pilot && state.open && !state.surveyed) askSurvey(state);
     $('endTitle').focus();
   } else if (state.worked) {
     show('worked');
@@ -51,7 +53,14 @@ function drawTask(fresh) {
   $('feedback').textContent = t(task.feedback);
   $('feedback').className = 'feedback';
   $('hint').textContent = t(task.hint);
-  $('askHint').hidden = !!task.hint;
+  $('askHint').hidden = !!state.pilot || !!task.hint;
+  $('skipTask').hidden = !state.pilot;
+  if (state.pilot) {
+    const labels = {bs:['Ne znam','Preskočiti zadatak bez povratka?'],sr:['Не знам','Прескочити задатак без повратка?'],en:['Skip','Skip this question permanently?']}[state.lang];
+    $('skipTask').textContent = labels[0];
+    $('skipTask').onclick = () => {if (confirm(labels[1])) act('skip');};
+  }
+  if (state.pilot) $('place').textContent += ' · ' + phaseLabel(state);
   $('single').hidden = !!task.feedback;
   $('askSolution').hidden = !task.solution;
   $('steps').hidden = !task.steps.length;

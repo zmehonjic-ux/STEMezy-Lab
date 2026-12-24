@@ -21,7 +21,11 @@ from io import BytesIO, StringIO
 from pathlib import Path
 from typing import Annotated, Literal
 
-import segno
+import pilot
+try:
+    import segno
+except ImportError:
+    from reportlab.graphics.barcode import qrencoder
 import uvicorn
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse, PlainTextResponse
@@ -54,11 +58,14 @@ async def numeric_host(request: Request, call_next):
     return await call_next(request)
 
 
+DB_LOCK = threading.Lock()
+
+
 @contextmanager
 def storage():
     try:
         DATABASE.parent.mkdir(exist_ok=True)
-        with closing(sqlite3.connect(DATABASE, timeout=5)) as db, db:
+        with DB_LOCK, closing(sqlite3.connect(DATABASE, timeout=5)) as db, db:
             db.row_factory = sqlite3.Row
             db.execute("PRAGMA foreign_keys = ON")
             db.execute("BEGIN IMMEDIATE")
@@ -66,6 +73,9 @@ def storage():
                 id INTEGER PRIMARY KEY, created TEXT, lang TEXT, questions INTEGER, open INTEGER)""")
             db.execute("""CREATE TABLE IF NOT EXISTS seats (code TEXT PRIMARY KEY,
                 trial INTEGER REFERENCES trials ON DELETE CASCADE, equations TEXT, progress TEXT)""")
+            db.execute("""CREATE TABLE IF NOT EXISTS pilot (
+                code TEXT PRIMARY KEY REFERENCES seats ON DELETE CASCADE,
+                arm TEXT, started REAL, survey TEXT)""")
             yield db
     except (OSError, sqlite3.Error) as exc:
         raise HTTPException(503, "Something went wrong. Try again.") from exc
@@ -89,7 +99,7 @@ class Seat(BaseModel):
 
 class Move(Seat):
     serial: int = Field(ge=0)  # entries the phone has seen. A repeated request does not count twice.
-    kind: Literal["check", "step", "hint", "solution", "next"]
+    kind: Literal["check", "step", "hint", "solution", "next", "skip"]
     slot: int | None = Field(default=None, ge=0, le=2)
     values: list[Annotated[str, Field(max_length=24)]] = Field(default_factory=list, max_length=2)
 
@@ -122,6 +132,8 @@ def exercise(row, question, version):
 def view(row, p, status=""):
     state = dict(code=row["code"], open=bool(row["open"]), question=p.question, total=row["questions"],
                  solved=p.solved, serial=len(p.log), status=status, task=None, worked=None)
+    if row["questions"] == 10:
+        state.update(pilot=True, lang=row["lang"])
     if p.question >= row["questions"]:
         return state
     item = exercise(row, p.question, p.version)
@@ -135,13 +147,40 @@ def view(row, p, status=""):
                          solution=p.retries >= SOLUTION_AFTER,
                          steps=[dict(label=step.label, formula=step.formula, **p.results.get(slot, {}))
                                 for slot, step in enumerate(item.checks)])
+    if state.get("pilot"):
+        state["task"].update(steps=[], solution=False)
     return state
+
+
+def pilot_view(db,row,p,status=""):
+    state = view(row,p,status)
+    if state.get("pilot"):
+        if row["open"] and p.question < 10:
+            db.execute("UPDATE pilot SET started=COALESCE(started,?) WHERE code=?", (time.time(),row["code"]))
+        state["surveyed"] = bool(db.execute("SELECT survey FROM pilot WHERE code=?", (row["code"],)).fetchone()[0])
+    return state
+
+
+class Survey(Seat):
+    ratings: list[Annotated[int, Field(ge=1,le=5)] | None] = Field(min_length=5,max_length=5)
+    comment: str = Field(default="",max_length=240)
+
+
+@app.post("/api/survey")
+def survey(body: Survey, request: Request):
+    with storage() as db:
+        row,p = sit(db,body.code,request)
+        if not row["open"] or p.question != 10:
+            raise HTTPException(409, "This question has changed.")
+        db.execute("UPDATE pilot SET survey=? WHERE code=? AND survey IS NULL",
+                   (json.dumps([body.ratings,body.comment.strip()]),body.code))
+        return {"ok":True}
 
 
 @app.post("/api/enter")
 def enter(seat: Seat, request: Request):
     with storage() as db:
-        return view(*sit(db, seat.code, request))
+        return pilot_view(db,*sit(db, seat.code, request))
 
 
 @app.post("/api/act")
@@ -152,7 +191,30 @@ def move(m: Move, request: Request):
             raise HTTPException(403, "The trial is closed. Thank you!")
         if m.serial != len(p.log) or p.question >= row["questions"] or p.showing != (m.kind == "next"):
             raise HTTPException(409, "This question has changed.")
-        if m.kind == "next":
+        if row["questions"] == 10:
+            arm,started = db.execute("SELECT arm,started FROM pilot WHERE code=?", (m.code,)).fetchone()
+            if m.kind not in ("check","skip") or started is None:
+                raise HTTPException(409, "This question has changed.")
+            try:
+                before = p.question
+                if m.kind == "skip":
+                    now = time.time()
+                    p.record("skip","skipped")
+                    p.log[-1].update(at=round(now,3), elapsed_ms=max(0,round((now-started)*1000)),
+                                     attempt=p.retries+1,cue="none")
+                    p.question += 1
+                    p.retries = 0
+                    status = "recorded"
+                else:
+                    status = pilot.answer(p,exercise(row,before,0),distinct(m.values),arm,started)
+            except ValueError as exc:
+                raise HTTPException(422, "Check the notation. Enter a whole number, a fraction such as 3/4 or a "
+                                         "decimal such as 0,75. This attempt was not counted.") from exc
+            if p.question != before:
+                db.execute("UPDATE pilot SET started=NULL WHERE code=?", (m.code,))
+        elif m.kind == "skip":
+            raise HTTPException(409, "This question has changed.")
+        elif m.kind == "next":
             p.leave()
             status = "next"
         else:
@@ -166,7 +228,7 @@ def move(m: Move, request: Request):
                 raise HTTPException(422, "Check the notation. Enter a whole number, a fraction such as 3/4 or a "
                                          "decimal such as 0,75. This attempt was not counted.") from exc
         db.execute("UPDATE seats SET progress=? WHERE code=?", (json.dumps(p.saved()), m.code))
-        return view(row, p, status)
+        return pilot_view(db,row,p,status)
 
 
 def distinct(values):
@@ -194,6 +256,7 @@ class Pin(BaseModel):
 
 
 class Plan(BaseModel):
+    research: bool = False
     seats: int = Field(default=10, ge=1, le=30)
     questions: int = Field(default=5, ge=1, le=len(KINDS))
     lang: Literal[LANGUAGES] = "en"
@@ -240,8 +303,13 @@ def start(plan: Plan, request: Request):
     with storage() as db:
         db.execute("UPDATE trials SET open=0")
         trial = db.execute("INSERT INTO trials(created, lang, questions, open) VALUES (?,?,?,1)",
-                           (datetime.now().isoformat(" ", "minutes"), plan.lang, plan.questions)).lastrowid
+                           (datetime.now().isoformat(" ", "minutes"), plan.lang, 10 if plan.research else plan.questions)).lastrowid
         taken = {code for code, in db.execute("SELECT code FROM seats")}
+        if plan.research:
+            for code,(arm,hand) in zip(codes(plan.seats,taken),pilot.allocate(plan.seats)):
+                db.execute("INSERT INTO seats VALUES (?,?,?,?)",(code,trial,json.dumps(hand),json.dumps(Progress().saved())))
+                db.execute("INSERT INTO pilot(code,arm) VALUES (?,?)",(code,arm))
+            return overview(db,request,trial)
         db.executemany("INSERT INTO seats VALUES (?,?,?,?)", [
             (code, trial, json.dumps(hand), json.dumps(Progress().saved()))
             for code, hand in zip(codes(plan.seats, taken), deal(plan.seats, plan.questions))])
@@ -260,12 +328,22 @@ def switch(trial: int, state: Literal["open", "close"], request: Request):
         if state == "open":
             db.execute("UPDATE trials SET open=0")
         db.execute("UPDATE trials SET open=? WHERE id=?", (state == "open", trial))
+        if state == "close" and db.execute("SELECT 1 FROM trials WHERE id=? AND questions=10",(trial,)).fetchone():
+            copy = DATABASE.with_name(f"PilotC-{trial}.csv")
+            tmp = copy.with_suffix(".tmp")
+            try:
+                tmp.write_text(pilot.report(db,trial,class_of(db,trial),exercise),encoding="utf-8",newline="")
+                tmp.replace(copy)
+            except OSError:
+                tmp.unlink(missing_ok=True)
+                raise
         return overview(db, request, trial)
 
 
 @app.delete("/api/desk/trials/{trial}", dependencies=[Teacher])
 def delete(trial: int, request: Request):
     with storage() as db:
+        DATABASE.with_name(f"PilotC-{trial}.csv").unlink(missing_ok=True)
         db.execute("DELETE FROM trials WHERE id=?", (trial,))
         return overview(db, request, None)
 
@@ -282,6 +360,8 @@ def overview(db, request, trial):
     state = dict(trials=trials, trial=chosen, addresses=addresses(), port=request.url.port or 80, pin=PIN,
                  most=len(KINDS))
     if chosen:
+        if chosen["questions"] == 10:
+            state["surveys"] = db.execute("SELECT COUNT(survey) FROM pilot JOIN seats USING(code) WHERE trial=?", (chosen["id"],)).fetchone()[0]
         now, seats, slips = time.time(), class_of(db, chosen["id"]), Counter()
         outcomes = Counter()
         for _, p in seats:
@@ -309,7 +389,7 @@ def after_mistakes(log):
         if entry["kind"] != "answer" or entry["status"] == "correct":
             continue
         asked = "question" if entry["targeted"] or entry["status"] == "missing" else "general"
-        helped = False
+        helped = entry.get("auto_hint",False)
         for later in log[i + 1:]:
             if later["kind"] == "answer":
                 outcome = "again" if later["status"] != "correct" else "helped" if helped else "fixed"
@@ -334,6 +414,17 @@ def entries(row, p):
     for entry in p.log:
         item = exercise(row, entry["question"], entry["version"])
         yield dict(entry, equation=item.prompt, solution=item.answer)
+
+
+@app.get("/api/desk/trials/{trial}/pilot.csv", dependencies=[Teacher])
+def pilot_export(trial: int, blind: bool=False):
+    with storage() as db:
+        plan = db.execute("SELECT * FROM trials WHERE id=? AND questions=10",(trial,)).fetchone()
+        if not plan:
+            raise HTTPException(404, "This trial does not exist.")
+        data = pilot.report(db,trial,class_of(db,trial),exercise,blind)
+    name = f"PilotC-{trial}-{'blind' if blind else 'data'}.csv"
+    return Response(data,media_type="text/csv",headers={"Content-Disposition":f"attachment; filename={name}"})
 
 
 @app.get("/api/desk/trials/{trial}/answers.csv", dependencies=[Teacher])
@@ -370,6 +461,17 @@ def qr(host: str, request: Request, code: str = ""):
         ipaddress.ip_address(host)
     except ValueError as exc:
         raise HTTPException(422, "Invalid address.") from exc
+    if code and (not code.isascii() or len(code)!=4 or not code.isdigit()):
+        raise HTTPException(422, "Invalid address.")
+    if "segno" not in globals():
+        matrix = qrencoder.QRCode(None, qrencoder.QRErrorCorrectLevel.M)
+        matrix.addData(link(host, request.url.port or 80, code))
+        matrix.make()
+        size = matrix.getModuleCount()+8
+        path = "".join(f"M{x+4} {y+4}h1v1h-1z" for y,line in enumerate(matrix.modules)
+                       for x,bit in enumerate(line) if bit)
+        svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {size} {size}" width="{size*8}" height="{size*8}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="white"/><path d="{path}"/></svg>'
+        return Response(svg,media_type="image/svg+xml")
     out = BytesIO()
     segno.make(link(host, request.url.port or 80, code), error="m", micro=False).save(
         out, kind="svg", scale=8, border=2, dark="#102d40", light="white")
@@ -421,7 +523,7 @@ def main():
     server, port = listen(args.port)
     page = f"http://127.0.0.1:{port}/teacher"
     print(f"\n  Teacher's page: {page}\n"
-          "  If Windows asks about the network, allow access on private and public networks.\n"
+          "  If Windows asks about the network, allow access only on a trusted private network.\n"
           "  Keep this window open during the lesson. Close it to stop.\n", flush=True)
     if not args.no_browser:
         threading.Timer(1.5, webbrowser.open, [page]).start()

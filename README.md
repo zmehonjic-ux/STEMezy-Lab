@@ -123,13 +123,23 @@ Run `python -m unittest discover -s tests` after installation. CI also exercises
 
 ## Run a class trial
 
+### Pilot C · Classroom feedback study
+
+For a research session, start the class trial as described below, select **Pilot C** in the new trial panel and enter the number of learners present. Leave it unchecked for ordinary practice. [Teacher instructions in Serbian](docs/pilot-c-sr.txt)
+
+The server randomly assigns codes within each session to two groups of equal size, with one extra learner in a randomly selected group for odd totals. Questions 1–3 and 9–10 allow one submission without help. On questions 4–8 the first mistake opens a second attempt. Group A receives general advice to substitute. Group B receives a targeted question when the answer supports one, otherwise the same general advice. Learners can skip a question and complete an optional survey.
+
+Close each session explicitly to save a CSV snapshot under `private/`. Use the blind export to mark written work before opening the full A/B export. Elapsed times include interruptions. Compare outcomes per learner and report missing attempts separately. The study is awaiting classroom validation. Keep learner data and exports out of Git.
+
+### Set up the local network
+
 Learners solve quadratic equations on their own phones. The teacher follows on the computer that runs the app. The phones need the same network as that computer. They do not need the internet.
 
 | Phone | Teacher |
 |---|---|
 | <img src="docs/images/trial-phone.png" width="250" alt="Phone view. The answers 2 and −6 to x² − 4x − 12 = 0 lead to the question What is b in this equation? What is −b? A number pad fills the lower half."> | <img src="docs/images/trial-desk.png" width="620" alt="Teacher view. Ten fictional learners by code, with solved and independent answers, attempts, hints and a next step."> |
 
-1. On Windows, double-click `start-trial.bat`. The first start installs the packages. Elsewhere install `requirements-trial.txt` and run `python trial.py`. If Windows asks about the network, allow access on private and public networks.
+1. On Windows, double-click `start-trial.bat`. The first start installs the packages. Elsewhere install `requirements-trial.txt` and run `python trial.py`. If Windows asks about the network, allow access only on a trusted private network.
 2. On the teacher’s page choose the number of codes, the number of equations and the language for learners. Print the slips. Each slip has a four-digit code and a QR code.
 3. Let every learner or pair draw a slip and scan it. The progress table updates by itself and marks anyone without an entry for three minutes.
 4. Close the trial and export every answer with its time as a CSV file.

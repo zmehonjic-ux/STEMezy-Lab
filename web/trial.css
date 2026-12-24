@@ -37,6 +37,7 @@ summary{padding:8px 0;font-weight:600;color:#00574c;cursor:pointer}
 #door{justify-content:center}#enter{display:grid;gap:14px}#door h1,#end h1{font-size:24px}
 #code{font-size:34px;letter-spacing:12px;text-align:center}
 #worked ol{padding-left:24px;display:grid;gap:7px;overflow-wrap:anywhere}
+#survey{text-align:left;padding-bottom:16px}#survey fieldset{border:0;margin:16px 0;padding:0}#survey div{display:flex;justify-content:space-between;gap:4px}#survey label{display:grid;justify-items:center;flex:1;background:#edf4f5;padding:7px 0;border-radius:8px}#survey input{width:20px;height:20px;margin:4px}#survey textarea{width:100%;font:inherit;margin:10px 0}#end:has(#survey:not([hidden])){justify-content:flex-start}
 #end{justify-content:center;text-align:center;gap:14px}
 @media(max-height:500px){#dock{position:static}}
 @media(hover:hover) and (pointer:fine){#keys{display:none}main{padding-top:26px}}

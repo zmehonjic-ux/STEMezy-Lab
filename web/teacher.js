@@ -67,6 +67,13 @@ function connect(addresses, port, pin) {
 }
 
 function results(trial) {
+  const research = trial.questions === 10;
+  $('blindPanel').hidden = $('export').hidden = false;
+  $('blindPanel').hidden = !research;
+  $('export').hidden = research;
+  $('data').href = '/api/desk/trials/' + trial.id + '/pilot.csv';
+  $('blind').href = $('data').href + '?blind=true';
+  $('surveys').textContent = 'Ankete ' + (state.surveys || 0) + ' / ' + trial.seats;
   $('export').href = `/api/desk/trials/${trial.id}/answers.csv`;
   const rows = $('rows');
   if (rows.dataset.trial !== String(trial.id)) {
@@ -79,12 +86,13 @@ function results(trial) {
     code.setAttribute('aria-pressed', seat.code === selected);
     const done = seat.question >= trial.questions;
     const idle = seat.idle === null ? '' : seat.idle < 60 ? t('now') : t('{n} min ago', {n: Math.floor(seat.idle / 60)});
+    code.disabled = research;
     tr.dataset.late = !!trial.open && !done && seat.idle > LATE;
     cells(tr, [code, (done ? '✓ ' : '') + Math.min(seat.question + 1, trial.questions) + ' / ' + trial.questions, seat.solved, seat.first,
-      seat.attempts, seat.hints, seat.worked, idle, t(seat.advice)]);
+      seat.attempts, seat.hints, seat.worked, idle, research ? "—" : t(seat.advice)]);
   });
   const {question, general} = state.mistakes;
-  $('mistakes').hidden = !(question.all + general.all + state.slips.length);
+  $('mistakes').hidden = research || !(question.all + general.all + state.slips.length);
   $('asked').textContent = t('After a question about the mistake: {fixed} of {all} corrected in the next answer, without other help.', question);
   $('advised').textContent = t('After the general advice to substitute: {fixed} of {all}.', general);
   $('asked').hidden = !question.all;
@@ -170,11 +178,18 @@ function remove(id) {
   run(() => api('/api/desk/trials/' + id, null, 'DELETE'));
 }
 
+$('pilot').onchange = () => {
+  const on = $('pilot').checked;
+  $('protocol').hidden = !on;
+  $('usual').hidden = $('questions').parentElement.hidden = on;
+  $('seats').value = on ? 8 : 10;
+  if (on) $('learners').value = 'bs';
+};
 $('plan').onsubmit = async event => {
   event.preventDefault();
   if (state.trials.some(row => row.open) && !confirm(t('A new trial closes the current one. Its answers stay saved. Continue?'))) return;
   choose(null);
-  if (await run(() => api('/api/desk/trials', {seats: +$('seats').value, questions: +$('questions').value, lang: $('learners').value})))
+  if (await run(() => api('/api/desk/trials', {research: $('pilot').checked, seats: +$('seats').value, questions: +$('questions').value, lang: $('learners').value})))
     scrollTo(0, 0);
 };
 $('close').onclick = () => {

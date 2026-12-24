@@ -76,7 +76,7 @@ class Progress:
         places, failed = defaultdict(set), Counter()
         for entry in self.log:
             where = entry["question"], entry["version"]
-            for cause in entry["causes"]:
+            for cause in entry["causes"] if len(entry["causes"]) == 1 else ():
                 places[cause].add(where)
             if entry["kind"] == "answer" and entry["status"] != "correct":
                 failed[where] += 1
@@ -209,4 +209,6 @@ def check_answer(p, item, values):
     elif p.retries >= 2:  # nothing specific to ask about, so open the topic hint
         p.hints.add(p.question)
         p.helped = True
+    if p.helped:
+        p.log[-1]["auto_hint"] = True
     return verdict.status, verdict.message
