@@ -65,8 +65,11 @@ def root_slips(a, b, c):
 
 
 def match(slips, answer):
+    return combine([(slip, note) for slip, value, note in slips if value == answer])
+
+
+def combine(hits):
     """Keep every explanation. Ask about a specific step only if a single slip fits."""
-    hits = [(slip, note) for slip, value, note in slips if value == answer]
     causes = tuple(dict.fromkeys(slip for slip, _ in hits))
     if not hits:
         return None
@@ -76,6 +79,16 @@ def match(slips, answer):
 
 def explain_discriminant(coefficients, value):
     return match(discriminant_slips(*coefficients), value)
+
+
+def explain_none(coefficients):
+    """Explain the answer that no real solution exists. It takes a negative D.
+
+    Incomplete quadratics are usually solved without the formula, so nothing is guessed there.
+    """
+    a, b, c = coefficients
+    slips = discriminant_slips(a, b, c) if b and c else []
+    return combine([(slip, note) for slip, value, note in slips if value < 0])
 
 
 def explain_roots(coefficients, values, expected):

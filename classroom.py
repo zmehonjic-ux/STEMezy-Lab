@@ -17,7 +17,7 @@ from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 import readiness
-from lesson import LABELS, SOLUTION_AFTER, Progress, Refused, act, hint, number
+from lesson import LABELS, SOLUTION_AFTER, Progress, Refused, Rounded, act, hint, number
 from practice import build, render, similar
 
 app = FastAPI(title="STEMezy Classroom")
@@ -194,6 +194,8 @@ def apply_action(current, a):
         status, message = act(p, item, a.kind, a.values, slot)
     except Refused as exc:
         raise HTTPException(409, str(exc)) from exc
+    except Rounded as exc:
+        raise HTTPException(422, "Enter the exact value as a fraction, such as 3/4. No attempt recorded.") from exc
     except ValueError as exc:
         raise HTTPException(422, "Check notation. Use 3/4, 0.75 or the format shown. No attempt recorded.") from exc
     if a.kind == "check" and p.retries == SOLUTION_AFTER:
