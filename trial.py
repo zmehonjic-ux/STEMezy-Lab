@@ -15,7 +15,7 @@ import threading
 import time
 import webbrowser
 from collections import Counter, defaultdict
-from contextlib import closing, contextmanager
+from contextlib import closing, contextmanager, suppress
 from datetime import datetime
 from io import BytesIO, StringIO
 from pathlib import Path
@@ -169,12 +169,16 @@ class Survey(Seat):
 
 @app.post("/api/survey")
 def survey(body: Survey, request: Request):
+    """Keep a survey even if the teacher closed the trial while the learner was writing."""
     with storage() as db:
         row,p = sit(db,body.code,request)
-        if not row["open"] or p.question != 10:
+        if p.question != 10:
             raise HTTPException(409, "This question has changed.")
         db.execute("UPDATE pilot SET survey=? WHERE code=? AND survey IS NULL",
                    (json.dumps([body.ratings,body.comment.strip()]),body.code))
+        if not row["open"]:
+            with suppress(OSError):  # the copy may be open in Excel, the database still has the survey
+                backup(db,row["trial"])
         return {"ok":True}
 
 
@@ -332,15 +336,20 @@ def switch(trial: int, state: Literal["open", "close"], request: Request):
             db.execute("UPDATE trials SET open=0")
         db.execute("UPDATE trials SET open=? WHERE id=?", (state == "open", trial))
         if state == "close" and db.execute("SELECT 1 FROM trials WHERE id=? AND questions=10",(trial,)).fetchone():
-            copy = DATABASE.with_name(f"PilotC-{trial}.csv")
-            tmp = copy.with_suffix(".tmp")
-            try:
-                tmp.write_text(pilot.report(db,trial,class_of(db,trial),exercise),encoding="utf-8",newline="")
-                tmp.replace(copy)
-            except OSError:
-                tmp.unlink(missing_ok=True)
-                raise
+            backup(db,trial)
         return overview(db, request, trial)
+
+
+def backup(db, trial):
+    """Write the full export of Pilot C next to the database."""
+    copy = DATABASE.with_name(f"PilotC-{trial}.csv")
+    tmp = copy.with_suffix(".tmp")
+    try:
+        tmp.write_text(pilot.report(db,trial,class_of(db,trial),exercise),encoding="utf-8",newline="")
+        tmp.replace(copy)
+    except OSError:
+        tmp.unlink(missing_ok=True)
+        raise
 
 
 @app.delete("/api/desk/trials/{trial}", dependencies=[Teacher])

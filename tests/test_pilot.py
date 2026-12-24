@@ -157,6 +157,17 @@ class PilotTests(unittest.TestCase):
         self.assertNotIn("app_version",self.rows(blind=True)[0])
         self.assertEqual(self.phone.post("/api/enter",json=dict(code=code)).json()["task"]["lead"],"")
 
+    def test_survey_after_the_trial_is_closed(self):
+        states = self.one_in_each_group(11)
+        self.desk.post("/api/desk/trials/1/close",json={})
+        copy = trial.DATABASE.with_name("PilotC-1.csv")
+        survey = dict(code=states["A"]["code"],ratings=[5,4,3,2,1],comment="late")
+        self.assertEqual(self.phone.post("/api/survey",json=survey).status_code,200)
+        self.assertIn("Text: late",copy.read_text(encoding="utf-8"))
+        with patch.object(trial,"backup",side_effect=PermissionError):  # the copy is open in Excel
+            self.assertEqual(self.phone.post("/api/survey",json=dict(survey,code=states["B"]["code"])).status_code,200)
+        self.assertEqual(self.desk.get("/api/desk?trial=1").json()["surveys"],2)
+
     def test_skip_and_backup(self):
         d = self.start(7)
         code = d["seats"][0]["code"]

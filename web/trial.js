@@ -230,6 +230,9 @@ $('keys').onclick = event => {
   focusOn(active);
 };
 
+// Another slip opened in the same tab changes only the part after #, which does not load the page again.
+addEventListener('hashchange', () => location.reload());
+
 (async () => {
   try {
     const {lang, words} = await api('/api/welcome');
