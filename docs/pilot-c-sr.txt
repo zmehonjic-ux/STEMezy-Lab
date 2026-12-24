@@ -6,7 +6,7 @@ PRIPREMA
    ako ga nema. Na strani https://www.python.org/downloads/release/python-31210/ izaberi Windows installer (64-bit).
    Kasnije verzije 3.12 nemaju instalaciju za Windows. Prvo pokretanje zahteva internet za instalaciju paketa.
    Uradi to pre časa.
-2. Koristi zaseban, pouzdan Wi-Fi bez izolacije uređaja. Laptop priključi na punjač,
+2. Koristiti zaseban, pouzdan Wi-Fi bez izolacije uređaja. Laptop priključi na punjač,
    isključi uspavljivanje i dozvoli pristup aplikaciji samo na privatnoj mreži.
    Windows novu mrežu obično označi kao javnu i tada ne pušta telefone. Označi je kao privatnu:
    Podešavanja > Mreža i internet > Wi-Fi > svojstva mreže > Privatna mreža (Private network).
