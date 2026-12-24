@@ -42,6 +42,8 @@ function draw(status) {
   } else {
     show('work');
     drawTask(fresh);
+    const saved = status === 'recorded'; // Pilot C does not say whether the last answer was right
+    $('todo').textContent = t(saved ? 'Saved. Solve the next equation' : 'Solve the equation');
     $('praise').textContent = status === 'correct' ? t('Correct!') : '';
   }
 }
@@ -50,17 +52,15 @@ function drawTask(fresh) {
   const {task} = state;
   $('place').textContent = t('Question {n} of {total}', {n: state.question + 1, total: state.total});
   $('equation').textContent = state.equation;
-  $('feedback').textContent = t(task.feedback);
+  $('feedback').textContent = [task.lead, task.feedback].filter(Boolean).map(text => t(text)).join(' ');
   $('feedback').className = 'feedback';
   $('hint').textContent = t(task.hint);
   $('askHint').hidden = !!state.pilot || !!task.hint;
-  $('skipTask').hidden = !state.pilot;
-  if (state.pilot) {
-    const labels = {bs:['Ne znam','Preskočiti zadatak bez povratka?'],sr:['Не знам','Прескочити задатак без повратка?'],en:['Skip','Skip this question permanently?']}[state.lang];
-    $('skipTask').textContent = labels[0];
-    $('skipTask').onclick = () => {if (confirm(labels[1])) act('skip');};
-  }
+  $('skipTask').hidden = $('without').hidden = !state.pilot;
   if (state.pilot) $('place').textContent += ' · ' + phaseLabel(state);
+  $('submit').textContent = t(task.last ? 'Send answer' : 'Check answer');
+  decide(false);
+  without(false);
   $('single').hidden = !!task.feedback;
   $('askSolution').hidden = !task.solution;
   $('steps').hidden = !task.steps.length;
@@ -82,6 +82,7 @@ function drawTask(fresh) {
   if (fresh) {
     focusOn(boxes[0]);
     scrollTo(0, 0);
+    $('without').scrollIntoView({block: 'nearest'}); // an option behind the number pad is no option
   }
 }
 
@@ -106,6 +107,26 @@ function stepRow(step, slot) {
     if (input.value.trim()) act('step', [input.value], slot);
   };
   return row;
+}
+
+// Ask inside the page. A phone may block repeated dialogs, and then confirm() says no without a word.
+function ask(question, label, action) {
+  $('sureText').textContent = question;
+  $('yes').textContent = label;
+  $('yes').onclick = () => { decide(false); action(); };
+  decide(true);
+  $('sure').focus({preventScroll: true});
+}
+
+function decide(open) {
+  $('sure').hidden = !open;
+  $('keys').hidden = $('send').hidden = open;
+}
+
+// "No real solutions" takes the place of both numbers.
+function without(on) {
+  $('none').checked = on;
+  for (const box of boxes) box.disabled = on;
 }
 
 function focusOn(box) {
@@ -164,23 +185,35 @@ $('leave').onclick = () => {
 };
 $('answer').onsubmit = event => {
   event.preventDefault();
-  const values = boxes.map(box => box.value);
-  if (values.some(value => value.trim())) return act('check', values);
-  $('feedback').textContent = t('Enter at least one number.');
-  $('feedback').className = 'feedback error';
-  focusOn(boxes[0]);
+  const none = $('none').checked;
+  const values = none ? ['∅'] : boxes.map(box => box.value.trim());
+  if (!values.some(Boolean)) {
+    $('feedback').textContent = t('Enter at least one number.');
+    $('feedback').className = 'feedback error';
+    return focusOn(boxes[0]);
+  }
+  if (!state.task.last) return act('check', values);
+  const answer = none ? t('There are no real solutions')
+    : values.map((value, i) => value && `x${'₁₂'[i]} = ${value}`).filter(Boolean).join(', ');
+  ask(t('Your answer: {answer}. You cannot change it later. Send it?', {answer}), t('Yes, send'), () => act('check', values));
 };
+$('skipTask').onclick = () => ask(t('Skip this question permanently?'), t('Yes, skip'), () => act('skip'));
+$('no').onclick = () => { decide(false); focusOn(active); };
+$('none').onchange = () => { decide(false); without($('none').checked); };
 $('askHint').onclick = () => act('hint');
 $('askSolution').onclick = () => act('solution');
 $('next').onclick = () => act('next');
 $('work').addEventListener('focusin', event => {
-  if (event.target.matches('input')) active = event.target;
+  if (!event.target.matches('input')) return;
+  decide(false);
+  if (event.target !== $('none')) active = event.target;
 });
 // Keep the focus in the box while the learner uses the number pad.
 $('keys').addEventListener('pointerdown', event => event.preventDefault());
 $('keys').onclick = event => {
   const key = event.target.closest('button')?.dataset.key;
   if (!key || !active) return;
+  if ($('none').checked) without(false);
   if (key === 'next') {
     const inputs = [...$('work').querySelectorAll('#pair input, #steps[open] input')];
     focusOn(inputs[(inputs.indexOf(active) + 1) % inputs.length]);
@@ -188,7 +221,8 @@ $('keys').onclick = event => {
     return;
   }
   let {selectionStart: start, selectionEnd: end} = active;
-  if (key === 'back' && start === end) start = Math.max(0, start - 1);
+  // A tap can put the cursor inside the number. With nothing on its left, delete on its right.
+  if (key === 'back' && start === end) start ? start-- : end++;
   const text = key === 'back' ? '' : key;
   if (active.value.length - (end - start) + text.length <= active.maxLength) {
     active.setRangeText(text, start, end, 'end');
@@ -196,6 +230,9 @@ $('keys').onclick = event => {
   }
   focusOn(active);
 };
+
+// Another slip opened in the same tab changes only the part after #, which does not load the page again.
+addEventListener('hashchange', () => location.reload());
 
 (async () => {
   try {

@@ -7,6 +7,7 @@ from pathlib import Path
 from checkpoints import checkpoints
 from error_patterns import FACTORS, SLIPS, SUBSTITUTE
 from lesson import HINT, NO_CONSTANT, NO_LINEAR_TERM
+from pilot import NOT_YET, RECHECK
 from questions import ONE_SOLUTION, SAME_SQUARE, ZERO_PRODUCT
 from texts import LANGUAGES, WORDS, dictionary
 
@@ -39,7 +40,7 @@ def in_errors():
 def in_lessons():
     yield from (text for pair in SLIPS.values() for text in pair if text)
     yield from (SUBSTITUTE, FACTORS, HINT["quadratic"], NO_CONSTANT, NO_LINEAR_TERM)
-    yield from (ONE_SOLUTION, SAME_SQUARE, ZERO_PRODUCT)
+    yield from (ONE_SOLUTION, SAME_SQUARE, ZERO_PRODUCT, NOT_YET, RECHECK)
     for step in checkpoints("quadratic", dict(a=1, b=5, c=6)):
         yield from (step.label, step.retry)
     source = read("lesson.py")

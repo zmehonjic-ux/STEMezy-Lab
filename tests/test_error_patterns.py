@@ -3,8 +3,10 @@ from fractions import Fraction as F
 from itertools import product
 from math import gcd
 
-from error_patterns import (FACTORS, SLIPS, discriminant_slips, explain_discriminant, explain_roots,
-                            pair, root_slips)
+from error_patterns import (FACTORS, SLIPS, discriminant_slips, explain_discriminant, explain_none,
+                            explain_roots, pair, root_slips)
+from lesson import NONE, Rounded, grade, rounded
+from questions import KINDS, quadratic
 
 
 def solve(a, b, c):
@@ -72,6 +74,32 @@ class ErrorPatterns(unittest.TestCase):
             found = explain_discriminant((1, -5, 3), value)
             self.assertEqual(found.causes, ("square-b",))
             self.assertIn(how, found.note)
+
+    def test_no_real_solutions(self):
+        # Only b² + 4ac = −28 is negative here. (b² − 4)ac is 0.
+        self.assertEqual(explain_none((1, 2, -8)).causes, ("sign-4ac",))
+        self.assertIn("Write out 4ac", grade(quadratic(1, 2, -8), [NONE]).message)
+        # Two slips fit, so the learner rechecks the whole discriminant and the teacher sees both.
+        self.assertEqual(explain_none((1, 5, -14)).causes, ("sign-4ac", "order"))
+        self.assertEqual(grade(quadratic(1, 5, -14), [NONE]).message, "Recheck b² − 4ac. Keep the sign of c.")
+        self.assertEqual(explain_none((1, -5, 6)).causes, ("square-b",))
+        # x² = 9 and x(x − 5) = 0 need no discriminant.
+        for equation in [(1, 0, -9), (1, -5, 0)]:
+            self.assertIsNone(explain_none(equation))
+        for equation in (equation for kind in KINDS for equation in kind):
+            verdict = grade(quadratic(*equation), [NONE])
+            self.assertEqual((verdict.status, verdict.targeted, bool(verdict.message)), ("wrong", True, True))
+
+    def test_rounded_thirds(self):
+        for text in ["0,33", "0.33", "0,3", "0,66", "0,67", "1,3333", "-0,33", "−2,667", " 0,7 "]:
+            self.assertTrue(rounded(text), text)
+        for text in ["1/3", "2", "3,0", "0,5", "1,5", "0,25", "0,75", "0,2", "0,34", "0,30", "-2,5"]:
+            self.assertFalse(rounded(text), text)
+        item = quadratic(3, -7, 2)
+        for answer in ["0,33; 2", "2; 0.3333", "1,67"]:
+            with self.assertRaises(Rounded):
+                grade(item, [answer])
+        self.assertEqual(grade(item, ["1/3; 2"]).status, "correct")
 
     def test_every_generated_equation(self):
         ambiguous = set()

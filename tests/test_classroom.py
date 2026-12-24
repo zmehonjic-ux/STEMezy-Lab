@@ -306,6 +306,7 @@ class ClassroomTests(unittest.TestCase):
     def test_invalid_notation(self):
         for text in ["2;3;4", "5/0", "", "x=3", "1"*49]:
             self.assertEqual(self.send(text).status_code, 422)
+        self.assertIn("exact value", self.send("1.33; -6").json()["detail"])
         self.assertEqual(self.client.get("/api/lesson").json()["rows"][0]["attempts"], 0)
 
     def test_complete(self):

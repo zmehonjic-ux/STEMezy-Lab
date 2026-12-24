@@ -9,6 +9,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     strategy:
       matrix:
         requirements: [requirements.txt, requirements-practice.txt, requirements-web.txt]
@@ -42,6 +43,7 @@ jobs:
           done
           node tests/classroom.cjs
           node tests/trial.cjs
+          node tests/pilot.cjs
 
   windows:
     runs-on: windows-latest

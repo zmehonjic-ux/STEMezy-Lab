@@ -12,7 +12,7 @@ if not exist %PY% (
   py -3 -m venv .venv >nul 2>&1 || python -m venv .venv >nul 2>&1
 )
 if not exist %PY% (
-  echo Python is missing. Install Python 3.12 from https://www.python.org/downloads/ and start this file again.
+  echo Python is missing. Install it from https://www.python.org/downloads/release/python-31210/ and start this file again.
   pause
   exit /b 1
 )

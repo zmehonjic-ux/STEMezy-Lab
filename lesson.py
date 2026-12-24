@@ -5,7 +5,7 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from fractions import Fraction
 
-from error_patterns import SLIPS, SUBSTITUTE, explain_discriminant, explain_roots
+from error_patterns import SLIPS, SUBSTITUTE, explain_discriminant, explain_none, explain_roots
 
 HINT = {
     "quadratic": "Identify a, b and c with their signs. What does b² − 4ac tell you?",
@@ -23,10 +23,15 @@ LABELS = {"quadratic": ["Distinct roots, separated by ;"],
           "linear-system": ["x", "y"], "sequence": ["Last term", "Sum"],
           "mixed": ["Mixed number (e.g. 2 1/3)"]}
 SOLUTION_AFTER = 3  # unsuccessful attempts before a worked solution opens. Provisional.
+NONE = "∅"  # the answer that no real solution exists
 
 
 class Refused(Exception):
     """The action is not available for the open question."""
+
+
+class Rounded(ValueError):
+    """The entry is a decimal cut off or rounded from a third. Ask for the fraction."""
 
 
 @dataclass(frozen=True)
@@ -106,10 +111,32 @@ def number(text):
     return Fraction(text)
 
 
+def rounded(text):
+    """Recognise 0,33 or 1,67, which stand for thirds.
+
+    The answer itself is not consulted, so the request for a fraction does not give away a right one.
+    """
+    digits = text.strip().replace(",", ".").partition(".")[2]
+    if not digits:
+        return False
+    value, scale = number(text), 10**len(digits)
+    third = Fraction(round(value*3), 3)
+    return third.denominator == 3 and value*scale in (int(third*scale), round(third*scale))
+
+
 def hint(item):
     if item.coefficients and 0 in item.coefficients[1:]:
         return NO_CONSTANT if item.coefficients[1] else NO_LINEAR_TERM
     return HINT[item.topic]
+
+
+def grade_none(item):
+    """Judge the answer that no real solution exists. Every equation here has one, so D went wrong."""
+    step = item.checks[0].retry if item.checks else hint(item)
+    found = explain_none(item.coefficients)
+    if found is None:
+        return Verdict("wrong", step, targeted=True)
+    return Verdict("wrong", found.question or step, found.causes, found.note, targeted=True)
 
 
 def grade(item, values):
@@ -118,9 +145,13 @@ def grade(item, values):
         raise ValueError
     raw = values[0].strip()
     if item.topic == "quadratic":
+        if raw == NONE:
+            return grade_none(item)
         roots = [number(x) for x in raw.split(";")]
         if len(roots) > 2:
             raise ValueError
+        if any(map(rounded, raw.split(";"))):
+            raise Rounded
         distinct = set(roots)
         if len(distinct) != len(roots):
             return Verdict("duplicate", "You entered the same value twice. Enter each distinct root once.")
