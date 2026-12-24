@@ -65,7 +65,7 @@ Open [the classroom](http://127.0.0.1:8765) in the same computer’s browser. Th
 
 **Then make three mistakes.** Select A02 and submit `6; -3/2`, `-12; 3` and `-6; 1`. Each answer leads to a different question. Open the worked solution and try the similar equation. In the Teacher view, select A02 to see each answer with a possible cause.
 
-The web preview uses English prompts and rule-based feedback. Enter numbers, exact fractions or decimals. Separate distinct roots with semicolons. Use a space in mixed numbers. Two unsuccessful attempts reveal a hint, unless the last answer already led to a question about a specific step. After three, the learner can open a worked solution and then gets a similar question. If that one also takes three attempts, the learner can move on. Invalid notation does not consume an attempt. The editor previews typed numbers and stacked fractions using native MathML. The keypad supports signs, fraction bars, decimal points and separators. Enter numerical values rather than free-form equations.
+The web preview uses English prompts and rule-based feedback. Enter numbers, exact fractions or decimals. Separate distinct roots with semicolons. Use a space in mixed numbers. Two unsuccessful attempts reveal a hint, unless the last answer already led to a question about a specific step. After three, the learner can open a worked solution and then gets a similar question. If that one also takes three attempts, the learner can move on. Invalid notation does not consume an attempt, and neither does a rounded third such as 0.33. The app asks for the fraction without saying whether the value is right. The editor previews typed numbers and stacked fractions using native MathML. The keypad supports signs, fraction bars, decimal points and separators. Enter numerical values rather than free-form equations.
 
 ### Wrong answers that point to a slip
 
@@ -81,6 +81,7 @@ The web preview uses English prompts and rule-based feedback. Enter numbers, exa
 | Value of $b^2$ | $D = 162$ | Multiply b by itself, with its sign. What do you get? |
 | One value wrong | `-6; 1` | One of your values is a root. Substitute each value into the equation. Which one gives 0? |
 | One root missing | `-6` | That root works. Is there another distinct root? |
+| Any slip that makes $D$ negative | No real solutions, in Pilot C | Recheck b² − 4ac. Keep the sign of c. If a single slip fits, its own question replaces this one. |
 
 A match is a hypothesis. The teacher sees it next to the answer. The learner sees only the question. If two slips would give the same answer, the learner is asked to substitute and the teacher sees both. The same slip on two questions sets the teacher’s next step. Any other wrong answer gets a request to substitute the values. When $c = 0$, reversed signs usually come from the factors, so the question is “Set each factor equal to 0. What does each one give?”
 
@@ -127,9 +128,9 @@ Run `python -m unittest discover -s tests` after installation. CI also exercises
 
 For a research session, start the class trial as described below, select **Pilot C** in the new trial panel and enter the number of learners present. Leave it unchecked for ordinary practice. [Teacher instructions in Serbian](docs/pilot-c-sr.txt)
 
-The server randomly assigns codes within each session to two groups of equal size, with one extra learner in a randomly selected group for odd totals. Questions 1–3 and 9–10 allow one submission without help. On questions 4–8 the first mistake opens a second attempt. Group A receives general advice to substitute. Group B receives a targeted question when the answer supports one, otherwise the same general advice. Learners can skip a question and complete an optional survey.
+The server randomly assigns codes within each session to two groups of equal size, with one extra learner in a randomly selected group for odd totals. Questions 1–3 and 9–10 allow one submission without help. On questions 4–8 the first mistake opens a second attempt. Both groups first read that the answer is not correct or not complete yet. Group A then receives general advice, such as to substitute. Group B receives a targeted question when the answer supports one, otherwise the same general advice. Learners confirm every final answer. They can state that there are no real solutions, skip a question and complete an optional survey.
 
-Close each session explicitly to save a CSV snapshot under `private/`. Use the blind export to mark written work before opening the full A/B export. Elapsed times include interruptions. Compare outcomes per learner and report missing attempts separately. The study is awaiting classroom validation. Keep learner data and exports out of Git.
+Close each session explicitly to save a CSV snapshot under `private/`. Use the blind export to mark written work before opening the full A/B export. The column `app_version` names the messages and rules behind each entry, so do not pool sessions with different versions. Elapsed times include interruptions. Compare outcomes per learner and report missing attempts separately. The study is awaiting classroom validation. Keep learner data and exports out of Git.
 
 ### Set up the local network
 
@@ -139,7 +140,7 @@ Learners solve quadratic equations on their own phones. The teacher follows on t
 |---|---|
 | <img src="docs/images/trial-phone.png" width="250" alt="Phone view. The answers 2 and −6 to x² − 4x − 12 = 0 lead to the question What is b in this equation? What is −b? A number pad fills the lower half."> | <img src="docs/images/trial-desk.png" width="620" alt="Teacher view. Ten fictional learners by code, with solved and independent answers, attempts, hints and a next step."> |
 
-1. On Windows, double-click `start-trial.bat`. The first start installs the packages. Elsewhere install `requirements-trial.txt` and run `python trial.py`. If Windows asks about the network, allow access only on a trusted private network.
+1. On Windows, double-click `start-trial.bat`. The first start installs the packages. Elsewhere install `requirements-trial.txt` and run `python trial.py`. Windows treats a new network as public and blocks the phones, so set the network for the class to Private in its settings. If Windows asks about the app, allow access only on private networks.
 2. On the teacher’s page choose the number of codes, the number of equations and the language for learners. Print the slips. Each slip has a four-digit code and a QR code.
 3. Let every learner or pair draw a slip and scan it. The progress table updates by itself and marks anyone without an entry for three minutes.
 4. Close the trial and export every answer with its time as a CSV file.
@@ -166,7 +167,7 @@ A trial uses the first five unless the teacher changes the number. The first two
 
 **Limits.** All equations have rational roots. Equations without real roots are not included yet. A router is the safest network for a class. The mobile hotspot of Windows needs a connection to share and accepts eight devices by default. The trial stops while the computer sleeps. The questions have not been scored with the [rubric](docs/rubric.md) yet.
 
-`python tests/trial_class.py` sends ten learners through a running trial at the same time. CI does this on Windows and checks the phone page at four screen sizes in Chromium.
+`python tests/trial_class.py` sends ten learners through a running trial at the same time. CI does this on Windows. In Chromium it checks the phone page at four screen sizes and takes one learner from each Pilot C group through a whole session.
 
 ## Generate classroom practice
 

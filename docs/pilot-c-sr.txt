@@ -1,19 +1,27 @@
-STEMezy • Pilot C | Kvadratne jednačine | 28. decembar 2026.
+STEMezy • Pilot C | Kvadratne jednačine | 28. decembar 2026. | Verzija pilot-c-2
 Tri odeljenja po 7 ili 8 učenika. Za svako odeljenje napravi poseban čas.
 
 PRIPREMA
 1. Raspakuj ceo ZIP u zaseban folder. Na Windows laptopu koristi start-trial.bat. Pre prve probe instaliraj Python 3.12
-   ako ga nema. Prvo pokretanje zahteva internet za instalaciju paketa. Uradi to pre časa.
+   ako ga nema. Na strani https://www.python.org/downloads/release/python-31210/ izaberi Windows installer (64-bit).
+   Kasnije verzije 3.12 nemaju instalaciju za Windows. Prvo pokretanje zahteva internet za instalaciju paketa.
+   Uradi to pre časa.
 2. Koristi zaseban, pouzdan Wi-Fi bez izolacije uređaja. Laptop priključi na punjač,
    isključi uspavljivanje i dozvoli pristup aplikaciji samo na privatnoj mreži.
+   Windows novu mrežu obično označi kao javnu i tada ne pušta telefone. Označi je kao privatnu:
+   Podešavanja > Mreža i internet > Wi-Fi > svojstva mreže > Privatna mreža (Private network).
    Ne izlaži server internetu. Učeničke šifre su kratke, a lokalna veza koristi HTTP.
 3. Nastavnički ekran otvara se automatski. Ako ne, otvori adresu iz crnog prozora.
    Jezik u zaglavlju možeš promeniti na Bosanski. U odeljku za novi čas označi Pilot C.
    Izaberi broj prisutnih, proveri jezik i napravi šifre. Aplikacija deli grupe 4+4 ili 4+3.
 4. Za probu prvo napravi dve šifre. Na dva telefona otvori adresu sa ekrana i unesi šifre.
    Proveri skeniranje QR koda, ručni unos, ponovno učitavanje posle odgovora i preuzimanje CSV-a.
-   Na 4. zadatku unesi 999. Očekuj opštu poruku. Potom pošalji drugi pokušaj.
+   Na 4. zadatku unesi 999. Oba telefona prvo pišu da odgovor još nije tačan ili nije potpun, pa daju opštu poruku.
+   Na 5. zadatku unesi samo jedno tačno rešenje. Tu se poruke razlikuju, grupa B dobija pitanje o drugom rešenju.
+   Na 6. zadatku označi Nema realnih rješenja. Na 8. zadatku umesto trećine upiši 0,33. Taj unos se ne broji.
    Završi svih 10 zadataka, pošalji anketu, zatvori probu i proveri izvoz.
+   Izmeri koliko traje svih 10 zadataka sa postupkom na papiru. Zadaci 9 i 10 mere prenos znanja i svi treba da stignu
+   do njih.
    Ako možeš, uradi i probu sa osam povezanih uređaja. Pripremi papirnu rezervu.
 5. QR kod zavisi od adrese laptopa i porta. Štampaj ga tek na mreži koju ćeš koristiti.
    Bez štampača prepiši pojedinačne šifre na papiriće i na tablu napiši samo adresu.
@@ -23,7 +31,9 @@ PRIPREMA
 0–5    Uz potrebne školske saglasnosti objasni svrhu, dobrovoljnost i rad bez ocene.
        Učenici nasumično izvlače šifre. Bez imena i spiska koji povezuje šifre sa učenicima.
 5–8    Pokaži unos na odvojenom primeru. Za dva korena koristi dva polja.
-       Za jedan dvostruki koren dovoljno je jedno. Razlomak upiši kao 3/2.
+       Za jedan dvostruki koren dovoljno je jedno. Razlomak upiši kao 3/2, ne kao zaokružen decimalni broj.
+       Ko zaključi da realnih rešenja nema, označava to polje umesto brojeva.
+       Pre konačnog slanja aplikacija pokazuje odgovor i traži potvrdu.
 8–35   Učenici rade pojedinačno. Pomaži samo oko uređaja, jednako za sve.
        Na papir upisuju šifru, broj zadatka i ceo postupak. Ispravke pišu odvojeno.
        Sačuvaj prvobitni postupak. Ne traži prepisivanje imena sa telefona.
@@ -33,6 +43,7 @@ PRIPREMA
        Ako učenik ne zna odgovor, ne upisivati izmišljene brojeve. Dugme Ne znam preskače zadatak bez povratka. Oznaka u CSV-u je skipped.
 35–40  Dobrovoljna anketa posle 10. zadatka. Bez ličnih podataka u komentaru.
 40–45  Prikupi papire. Zatvori čas dugmetom, preuzmi oba CSV-a i proveri broj šifri.
+       Anketa poslata odmah posle zatvaranja se čuva. Tada CSV preuzmi ponovo.
        Za sledeće odeljenje napravi nove šifre. Ne otvaraj ponovo prethodni čas.
 
 POSLE ČASA
@@ -45,7 +56,10 @@ Svaki pokušaj ima svoj red. unanswered je zadatak bez predaje. Anketa je samo u
 elapsed_ms je proteklo vreme od prvog otvaranja zadatka, uključuje prekide i čekanje.
 Na drugom pokušaju vreme je kumulativno. Nije mera aktivnog rada.
 
-A dobija opštu poruku. B dobija ciljano pitanje ako je greška prepoznata, inače opštu poruku.
+Obe grupe posle prve greške vide istu rečenicu: Odgovor još nije tačan ili nije potpun.
+Zatim A dobija opštu poruku. B dobija ciljano pitanje ako je greška prepoznata, inače opštu poruku.
+U koloni entry, no real solutions znači da je učenik označio da realnih rešenja nema.
+Kolona app_version beleži verziju poruka i pravila. Ne spajaj časove sa različitim verzijama.
 Za svaku šifru izbroj prve greške na zadacima 4–8 i koliko ih je ispravljeno iz drugog pokušaja.
 Posebno evidentiraj izostale ponovne pokušaje i učenike bez prvih grešaka. Poredi dodeljene
 grupe, pa posebno prikaži koliko je ciljanih poruka zaista dato. Pokušaji istog učenika su povezani.

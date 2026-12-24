@@ -189,12 +189,12 @@ WORDS = {
     "Learners scan their slip, or this code and type their four digits.": (
         "Učenik skenira svoj listić, ili ovaj kod pa upiše svoje četiri cifre.",
         "Ученик скенира свој листић, или овај код па упише своје четири цифре."),
-    "If the page does not open on one phone, turn off its mobile data. If it opens on none, allow Python "
-    "through the Windows firewall or choose another address.": (
+    "If the page does not open on one phone, turn off its mobile data. If it opens on none, set this network "
+    "to Private in Windows, allow Python through the firewall or choose another address.": (
         "Ako se stranica ne otvori na jednom telefonu, isključi mu mobilne podatke. Ako se ne otvori ni na "
-        "jednom, dozvoli Python u zaštitnom zidu Windowsa ili izaberi drugu adresu.",
+        "jednom, u Windowsu označi ovu mrežu kao privatnu, dozvoli Python u zaštitnom zidu ili izaberi drugu adresu.",
         "Ако се страница не отвори на једном телефону, искључи му мобилне податке. Ако се не отвори ни на "
-        "једном, дозволи Python у заштитном зиду Windows-а или изабери другу адресу."),
+        "једном, у Windows-у означи ову мрежу као приватну, дозволи Python у заштитном зиду или изабери другу адресу."),
     "This computer is not on a network. Connect it to the Wi-Fi for the class and reload the page.": (
         "Računar nije na mreži. Poveži ga na Wi-Fi za čas i osvježi stranicu.",
         "Рачунар није на мрежи. Повежи га на Wi-Fi за час и освежи страницу."),
