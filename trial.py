@@ -32,7 +32,7 @@ from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from lesson import SOLUTION_AFTER, Progress, Refused, act, hint, number
+from lesson import NONE, SOLUTION_AFTER, Progress, Refused, Rounded, act, hint, number
 from questions import KINDS, deal, quadratic
 from texts import LANGUAGES, dictionary
 
@@ -141,14 +141,15 @@ def view(row, p, status=""):
     if p.showing:
         state["worked"] = dict(steps=item.steps, similar=not p.version)
         return state
-    here = [entry["message"] for entry in p.log if entry["kind"] == "answer"
+    here = [entry for entry in p.log if entry["kind"] == "answer"
             and (entry["question"], entry["version"]) == (p.question, p.version)]
-    state["task"] = dict(feedback=here[-1] if here else "", hint=hint(item) if p.helped else "",
+    state["task"] = dict(feedback=here[-1]["message"] if here else "", hint=hint(item) if p.helped else "",
                          solution=p.retries >= SOLUTION_AFTER,
                          steps=[dict(label=step.label, formula=step.formula, **p.results.get(slot, {}))
                                 for slot, step in enumerate(item.checks)])
     if state.get("pilot"):
-        state["task"].update(steps=[], solution=False)
+        state["task"].update(steps=[], solution=False, last=pilot.last(p),
+                             lead=here[-1].get("lead", "") if here else "")
     return state
 
 
@@ -198,18 +199,11 @@ def move(m: Move, request: Request):
             try:
                 before = p.question
                 if m.kind == "skip":
-                    now = time.time()
-                    p.record("skip","skipped")
-                    p.log[-1].update(at=round(now,3), elapsed_ms=max(0,round((now-started)*1000)),
-                                     attempt=p.retries+1,cue="none")
-                    p.question += 1
-                    p.retries = 0
-                    status = "recorded"
+                    status = pilot.skip(p,started)
                 else:
                     status = pilot.answer(p,exercise(row,before,0),distinct(m.values),arm,started)
             except ValueError as exc:
-                raise HTTPException(422, "Check the notation. Enter a whole number, a fraction such as 3/4 or a "
-                                         "decimal such as 0,75. This attempt was not counted.") from exc
+                raise unreadable(exc) from exc
             if p.question != before:
                 db.execute("UPDATE pilot SET started=NULL WHERE code=?", (m.code,))
         elif m.kind == "skip":
@@ -225,14 +219,23 @@ def move(m: Move, request: Request):
             except Refused as exc:
                 raise HTTPException(409, "This question has changed.") from exc
             except ValueError as exc:
-                raise HTTPException(422, "Check the notation. Enter a whole number, a fraction such as 3/4 or a "
-                                         "decimal such as 0,75. This attempt was not counted.") from exc
+                raise unreadable(exc) from exc
         db.execute("UPDATE seats SET progress=? WHERE code=?", (json.dumps(p.saved()), m.code))
         return pilot_view(db,row,p,status)
 
 
+def unreadable(exc):
+    """The reply to an entry that is not counted."""
+    if isinstance(exc, Rounded):
+        return HTTPException(422, "Enter the exact value as a fraction, such as 3/4. This attempt was not counted.")
+    return HTTPException(422, "Check the notation. Enter a whole number, a fraction such as 3/4 or a decimal such "
+                              "as 0,75. This attempt was not counted.")
+
+
 def distinct(values):
     """Join the boxes. The same value twice is one root, as in x₁ = x₂ for D = 0."""
+    if values == [NONE]:
+        return NONE
     roots = {}
     for text in filter(None, (value.strip() for value in values)):
         roots.setdefault(number(text), text)

@@ -181,6 +181,7 @@ class TrialTests(unittest.TestCase):
         state = self.first()
         self.assertIn("not counted", self.act(state, "check", "3a", expect=422)["detail"])
         self.act(state, "check", "", " ", expect=422)
+        self.assertIn("exact value", self.act(state, "check", "0,33", expect=422)["detail"])
         self.assertEqual(self.enter(state["code"]).json()["serial"], 0)
         self.assertEqual(self.act(state, "check", "0,5", "−3/4")["status"], "wrong")
 

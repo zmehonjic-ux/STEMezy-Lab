@@ -1,6 +1,9 @@
 import csv
+import json
+import sqlite3
 import unittest
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -15,6 +18,7 @@ from fastapi.testclient import TestClient
 import trial
 from test_trial import roots
 from error_patterns import SUBSTITUTE
+from pilot import NOT_YET, RECHECK, VERSION
 
 
 class PilotTests(unittest.TestCase):
@@ -27,6 +31,27 @@ class PilotTests(unittest.TestCase):
 
     def start(self,n):
         return self.desk.post("/api/desk/trials",json=dict(research=True,lang="bs",seats=n)).json()
+
+    def rows(self,blind=False):
+        text = self.desk.get("/api/desk/trials/1/pilot.csv",params=dict(blind=blind)).text
+        return list(csv.DictReader(StringIO(text.lstrip("\ufeff")),delimiter=";"))
+
+    def send(self,state,*values,kind="check",expect=200):
+        r = self.phone.post("/api/act",json=dict(code=state["code"],serial=state["serial"],kind=kind,values=values))
+        self.assertEqual(r.status_code,expect,r.text)
+        return r.json()
+
+    def one_in_each_group(self,question):
+        """Two learners, both on this question. Everything before it is skipped."""
+        self.start(2)
+        states = {}
+        for row in self.rows()[::10]:
+            state = self.phone.post("/api/enter",json=dict(code=row["code"])).json()
+            for _ in range(question-1):
+                state = self.send(state,kind="skip")
+            states[row["arm"]] = state
+        self.assertEqual(sorted(states),["A","B"])
+        return states
 
     def test_distribution_and_qr(self):
         for n in (7,8,7):
@@ -70,6 +95,68 @@ class PilotTests(unittest.TestCase):
         self.assertEqual(self.phone.post("/api/survey",json=dict(code=code,ratings=[4,None,3,4,5],comment="=1+2")).status_code,200)
         self.assertTrue(enter()["surveyed"])
 
+    def test_both_groups_learn_that_one_root_is_not_enough(self):
+        for arm,state in self.one_in_each_group(4).items():
+            self.assertFalse(state["task"]["last"])
+            state = self.send(state,str(roots(state["equation"])[0]))
+            task = state["task"]
+            self.assertEqual((state["status"],task["lead"],task["last"]),("wrong",NOT_YET,True))
+            self.assertEqual(task["feedback"],
+                             SUBSTITUTE if arm=="A" else "That root works. Is there another distinct root?")
+            state = self.send(state,*map(str,roots(state["equation"])))
+            self.assertEqual((state["status"],state["question"],state["task"]["lead"]),("recorded",4,""))
+        for row in self.rows():
+            if row["attempt"]=="1" and row["question"]=="4":
+                self.assertTrue(row["message_en"].startswith(NOT_YET+" "))
+
+    def test_no_real_solutions(self):
+        for arm,state in self.one_in_each_group(4).items():
+            self.send(state,"∅","3",expect=422)
+            state = self.send(state,"∅")
+            self.assertEqual((state["status"],state["task"]["lead"]),("wrong",NOT_YET))
+            if arm=="A":
+                self.assertEqual(state["task"]["feedback"],RECHECK)
+            else:
+                self.assertIn("4ac",state["task"]["feedback"])  # c is negative here, so the slip is in −4ac
+            self.send(state,"∅")
+        for blind in (False,True):
+            entries = [r["entry"] for r in self.rows(blind) if r["question"]=="4"]
+            self.assertEqual(entries,["no real solutions"]*4)
+        results = [(r["result"],r["feedback"]) for r in self.rows() if r["question"]=="4"]
+        self.assertEqual(sorted(results),[("wrong","general"),("wrong","none"),("wrong","none"),("wrong","targeted")])
+
+    def test_rounded_thirds_do_not_cost_an_attempt(self):
+        for state in self.one_in_each_group(8).values():
+            exact = roots(state["equation"])
+            typed = [str(x) if x.denominator==1 else f"{float(x):.2f}".replace(".",",") for x in exact]
+            # The reply is the same for a wrong third. It must not reveal which one is right.
+            replies = [self.send(state,*values,expect=422)["detail"] for values in (typed,["7,33"],["−7,67"])]
+            self.assertEqual(len(set(replies)),1)
+            self.assertIn("exact value",replies[0])
+            self.assertEqual(self.phone.post("/api/enter",json=dict(code=state["code"])).json()["serial"],state["serial"])
+            self.assertEqual(self.send(state,*map(str,exact))["solved"],1)
+
+    def test_only_final_answers_are_announced_as_last(self):
+        state = self.one_in_each_group(1)["A"]
+        for question in range(10):
+            self.assertEqual(state["task"]["last"],question not in range(3,8))
+            state = self.send(state,kind="skip")
+
+    def test_version_and_entries_saved_before_it(self):
+        states = self.one_in_each_group(4)
+        self.send(states["A"],"999")
+        with closing(sqlite3.connect(trial.DATABASE)) as db,db:
+            code,saved = db.execute("SELECT code,progress FROM seats WHERE code=?",(states["B"]["code"],)).fetchone()
+            progress = json.loads(saved)
+            for entry in progress["log"]:
+                del entry["app"],entry["lead"]
+            db.execute("UPDATE seats SET progress=? WHERE code=?",(json.dumps(progress),code))
+        for row in self.rows():
+            recorded = row["result"]!="unanswered"
+            self.assertEqual(row["app_version"],VERSION if recorded and row["arm"]=="A" else "")
+        self.assertNotIn("app_version",self.rows(blind=True)[0])
+        self.assertEqual(self.phone.post("/api/enter",json=dict(code=code)).json()["task"]["lead"],"")
+
     def test_skip_and_backup(self):
         d = self.start(7)
         code = d["seats"][0]["code"]
@@ -100,7 +187,8 @@ class PilotTests(unittest.TestCase):
         self.assertEqual(sum(r["comment"]=="Text: =1+2" for r in rows),30)
         for r in rows:
             if r["question"] in ("4","5") and r["attempt"]=="1":
-                self.assertEqual(r["message_en"]==SUBSTITUTE,r["arm"]=="A")
+                self.assertEqual(r["message_en"]==f"{NOT_YET} {SUBSTITUTE}",r["arm"]=="A")
             else:
                 self.assertEqual(r["feedback"],"none")
+            self.assertEqual(r["app_version"],VERSION)
             self.assertGreaterEqual(int(r["elapsed_ms"]),0)

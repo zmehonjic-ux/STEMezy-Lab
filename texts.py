@@ -45,6 +45,9 @@ WORDS = {
         "Ovaj pokušaj se ne broji.",
         "Провери запис. Упиши цео број, разломак као 3/4 или децимални број као 0,75. "
         "Овај покушај се не броји."),
+    "Enter the exact value as a fraction, such as 3/4. This attempt was not counted.": (
+        "Upiši tačnu vrijednost kao razlomak, na primjer 3/4. Ovaj pokušaj se ne broji.",
+        "Упиши тачну вредност као разломак, на пример 3/4. Овај покушај се не броји."),
     "This question has changed.": (
         "Zadatak se u međuvremenu promijenio.", "Задатак се у међувремену променио."),
     "Correct!": ("Tačno!", "Тачно!"),
@@ -62,6 +65,22 @@ WORDS = {
     "Equations solved: {n} of {total}": (
         "Riješene jednačine: {n} od {total}", "Решене једначине: {n} од {total}"),
     "The trial is closed. Thank you!": ("Proba je završena. Hvala ti!", "Проба је завршена. Хвала ти!"),
+
+    # Learner: Pilot C
+    "I do not know": ("Ne znam", "Не знам"),
+    "There are no real solutions": ("Nema realnih rješenja", "Нема реалних решења"),
+    "Send answer": ("Pošalji odgovor", "Пошаљи одговор"),
+    "Your answer: {answer}. You cannot change it later. Send it?": (
+        "Tvoj odgovor: {answer}. Kasnije ga ne možeš promijeniti. Poslati?",
+        "Твој одговор: {answer}. Касније га не можеш променити. Послати?"),
+    "Yes, send": ("Da, pošalji", "Да, пошаљи"),
+    "Skip this question permanently?": ("Preskočiti zadatak bez povratka?", "Прескочити задатак без повратка?"),
+    "Yes, skip": ("Da, preskoči", "Да, прескочи"),
+    "Go back": ("Nazad", "Назад"),
+    "Saved. Solve the next equation": ("Sačuvano. Riješi sljedeću jednačinu", "Сачувано. Реши следећу једначину"),
+    "The answer is not correct or not complete yet.": (
+        "Odgovor još nije tačan ili nije potpun.", "Одговор још није тачан или није потпун."),
+    "Check every step of your work.": ("Provjeri svaki korak postupka.", "Провери сваки корак поступка."),
 
     # Questions after a mistake
     "What is b in this equation? What is −b?": (
