@@ -51,7 +51,8 @@ async function run() {
   async function fill(page, ...values) {
     for (let i = 0; i < 2; i++) {
       await box(page, i).tap();
-      while (await box(page, i).inputValue()) await page.tap('[data-key=back]');
+      for (const _ of await box(page, i).inputValue()) await page.tap('[data-key=back]');
+      assert.equal(await box(page, i).inputValue(), '', 'The delete key must empty the box wherever the tap landed');
       for (const key of values[i] ?? '') await page.tap(`[data-key="${key}"]`);
     }
   }

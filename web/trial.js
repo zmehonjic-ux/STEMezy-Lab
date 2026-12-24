@@ -221,7 +221,8 @@ $('keys').onclick = event => {
     return;
   }
   let {selectionStart: start, selectionEnd: end} = active;
-  if (key === 'back' && start === end) start = Math.max(0, start - 1);
+  // A tap can put the cursor inside the number. With nothing on its left, delete on its right.
+  if (key === 'back' && start === end) start ? start-- : end++;
   const text = key === 'back' ? '' : key;
   if (active.value.length - (end - start) + text.length <= active.maxLength) {
     active.setRangeText(text, start, end, 'end');
