@@ -42,6 +42,7 @@ jobs:
           done
           node tests/classroom.cjs
           node tests/trial.cjs
+          node tests/pilot.cjs
 
   windows:
     runs-on: windows-latest
