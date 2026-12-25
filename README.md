@@ -2,6 +2,8 @@
 
 STEMezy is a local math classroom. It links a learner’s wrong answer to a likely slip, asks about that step and shows the teacher every answer. Built by a mathematics teacher with AI coding assistants. Includes a study of AI tutor replies.
 
+[Interactive quadratic lesson walkthrough](docs/interactive-quadratics.md) · [3D production skills (private repository)](https://github.com/zmehonjic-ux/STEMezy-Studio)
+
 **How useful is a correct answer to a learner who made a mistake?**
 
 In a blind review of 60 AI tutoring replies, **all 60 earned full marks for mathematical correctness, but only 24 earned full marks for teaching quality**. One classroom example shows how a small change in wording can leave more reasoning to the learner.
